@@ -3,7 +3,7 @@ import BaseLayout from '@layouts/BaseLayout.astro';
 import PageHeader from '@components/PageHeader.astro';
 import ProjectCard from '@components/ProjectCard.astro';
 import ProjectFilter from '@components/ProjectFilter.astro';
-import { getProjects } from '@lib/content';
+import { getProjects, projectUpdatedAt } from '@lib/content';
 import { t, type Lang } from '@lib/i18n';
 
 interface Props {
@@ -12,7 +12,8 @@ interface Props {
 
 const { lang } = Astro.props;
 
-const projects = await getProjects(lang);
+// Most recently updated on the site first; `order` breaks ties.
+const projects = (await getProjects(lang)).sort((a, b) => projectUpdatedAt(b.id) - projectUpdatedAt(a.id));
 const counts = {
   all: projects.length,
   product: projects.filter((p) => p.data.category === 'product').length,

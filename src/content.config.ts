@@ -50,6 +50,8 @@ const projects = defineCollection({
       gallery: z.array(image()).default([]),
       // YouTube video id (just the id, e.g. "0KpRHhH52hQ"). Lazy-embedded.
       youtubeId: z.string().optional(),
+      // A vertical YouTube Short, shown next to the trailer (or alone).
+      youtubeShortId: z.string().optional(),
       order: z.number().optional(),
       // Locale of this entry. Files without a frontmatter value default to
       // English; Turkish entries set `lang: tr` (paired with a `-tr.md`

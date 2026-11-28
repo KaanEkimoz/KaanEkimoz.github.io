@@ -238,6 +238,9 @@ html[data-theme='light'] {
     border-radius: 16px;
     overflow: hidden;
   }
+  .lite-yt.is-short {
+    aspect-ratio: 9 / 16;
+  }
   .lite-yt-btn {
     position: absolute;
     inset: 0;
