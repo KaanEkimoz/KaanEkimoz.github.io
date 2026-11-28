@@ -18,20 +18,23 @@ const counts = {
   product: projects.filter((p) => p.data.category === 'product').length,
   game: projects.filter((p) => p.data.category === 'game').length,
 };
+// The tags a card shows (platform, then genres) drive the second filter row.
+const tagsOf = (p: (typeof projects)[number]) => [p.data.platform, ...p.data.genres];
+const items = projects.map((p) => ({ category: p.data.category, tags: tagsOf(p) }));
 ---
 
 <BaseLayout lang={lang} title={t('meta.projectsTitle', lang)} description={t('meta.projectsDescription', lang)}>
   <div class="wrap page">
     <PageHeader eyebrow={t('projectsIndex.eyebrow', lang)} title={t('projectsIndex.title', lang)} subtitle={t('projectsIndex.subtitle', lang)} />
 
-    <ProjectFilter counts={counts} lang={lang} />
+    <ProjectFilter counts={counts} items={items} lang={lang} />
 
     <div class="grid">
       {
         projects.map((project) => {
           const wide = project.data.category === 'product';
           return (
-            <div class:list={{ wide }} data-project-category={project.data.category}>
+            <div class:list={{ wide }} data-project-category={project.data.category} data-project-tags={JSON.stringify(tagsOf(project))}>
               <ProjectCard project={project} lang={lang} wide={wide} />
             </div>
           );

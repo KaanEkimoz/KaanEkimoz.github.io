@@ -1,7 +1,7 @@
 ---
 title: "Draw Rush"
 platform: Mobile
-genres: ["Hiper-casual", "Bulmaca"]
+genres: ["Hyper-casual", "Puzzle"]
 year: 2026
 duration: "2 haftalık prototip (2022), 6 aylık yeniden yazım (Mayıs–Kasım 2026)"
 role: "Geliştirici: kod, tasarım, arayüz, mağaza yayını (2022 prototipinde bir tasarımcı ve bir 3D sanatçıyla)"

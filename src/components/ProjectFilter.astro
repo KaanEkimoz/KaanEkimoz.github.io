@@ -1,66 +1,126 @@
 ---
 /**
- * Pills above the /projects grid: All | Products & Web | Games.
+ * Filters above the /projects grid: the category pills
+ * (All | Products & Web | Games), and under them a row with the tags of
+ * the projects in that category (platform and genres, as on the cards).
+ * Picking a tag narrows the grid; picking it again clears it, and changing
+ * the category shows that category's tags.
  *
  * Filtering is client-side: every card wrapper carries
- * `data-project-category`. The choice is mirrored in the URL as
- * `?type=products|games` so a filtered view is shareable.
+ * `data-project-category` and `data-project-tags`. The choice is mirrored
+ * in the URL as `?type=products|games&tag=<tag>` so a filtered view is
+ * shareable.
  */
 import { DEFAULT_LOCALE, t, type Lang } from '@lib/i18n';
 
 interface Props {
   counts: { all: number; product: number; game: number };
+  /** One entry per project: its category and the tags its card shows. */
+  items: { category: string; tags: string[] }[];
   lang?: Lang;
 }
 
-const { counts, lang = DEFAULT_LOCALE } = Astro.props;
+const { counts, items, lang = DEFAULT_LOCALE } = Astro.props;
 
 const pills = [
   { value: 'all', label: t('projectFilter.all', lang), n: counts.all },
   { value: 'product', label: t('projectFilter.products', lang), n: counts.product },
   { value: 'game', label: t('projectFilter.games', lang), n: counts.game },
 ].filter((p) => p.n > 0);
+
+// Every tag with how many projects carry it, overall and per category;
+// the most used first.
+const tags = [...new Set(items.flatMap((i) => i.tags))]
+  .map((tag) => {
+    const n = (cat: string) => items.filter((i) => (cat === 'all' || i.category === cat) && i.tags.includes(tag)).length;
+    return { tag, all: n('all'), product: n('product'), game: n('game') };
+  })
+  .sort((a, b) => b.all - a.all || a.tag.localeCompare(b.tag, lang));
 ---
 
-<div class="filter" data-project-filter role="group" aria-label={t('projectFilter.aria', lang)}>
-  {
-    pills.map((p) => (
-      <button type="button" class="pill" data-value={p.value} aria-pressed={p.value === 'all' ? 'true' : 'false'}>
-        {p.label}
-        <span class="n">{p.n}</span>
-      </button>
-    ))
-  }
+<div class="filters" data-project-filter>
+  <div class="cats" role="group" aria-label={t('projectFilter.aria', lang)}>
+    {
+      pills.map((p) => (
+        <button type="button" class="pill" data-value={p.value} aria-pressed={p.value === 'all' ? 'true' : 'false'}>
+          {p.label}
+          <span class="n">{p.n}</span>
+        </button>
+      ))
+    }
+  </div>
+  <div class="tags" role="group" aria-label={t('projectFilter.tagsAria', lang)}>
+    {
+      tags.map((g) => (
+        <button
+          type="button"
+          class="tag"
+          data-tag={g.tag}
+          data-n-all={g.all}
+          data-n-product={g.product}
+          data-n-game={g.game}
+          aria-pressed="false"
+        >
+          {g.tag}
+          <span class="n">{g.all}</span>
+        </button>
+      ))
+    }
+  </div>
 </div>
 
 <style>
-  .filter {
+  .filters {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .cats,
+  .tags {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 28px;
   }
-  .pill {
+  .tags {
+    gap: 6px;
+  }
+  .pill,
+  .tag {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    height: 36px;
-    padding: 0 14px;
     border-radius: 999px;
     border: 1px solid rgb(var(--border));
     color: rgb(var(--text-200));
-    font-size: 0.88rem;
     font-weight: 500;
     transition: color 0.2s, border-color 0.2s, background-color 0.2s;
   }
-  .pill:hover {
+  .pill {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 0.88rem;
+  }
+  .tag {
+    height: 28px;
+    padding: 0 11px;
+    gap: 6px;
+    font: 0.74rem 'JetBrains Mono', ui-monospace, monospace;
+    color: rgb(var(--text-300));
+  }
+  .tag[hidden] {
+    display: none;
+  }
+  .pill:hover,
+  .tag:hover {
     color: rgb(var(--text-100));
   }
-  .pill:focus-visible {
+  .pill:focus-visible,
+  .tag:focus-visible {
     outline: 2px solid rgb(var(--accent-1));
     outline-offset: 2px;
   }
-  .pill[aria-pressed='true'] {
+  .pill[aria-pressed='true'],
+  .tag[aria-pressed='true'] {
     color: rgb(var(--text-100));
     border-color: rgb(var(--accent-1) / 0.6);
     background: rgb(var(--accent-1) / 0.12);
@@ -69,45 +129,87 @@ const pills = [
     font: 0.72rem 'JetBrains Mono', ui-monospace, monospace;
     color: rgb(var(--text-300));
   }
-  .pill[aria-pressed='true'] .n {
+  .tag .n {
+    font-size: 0.68rem;
+    opacity: 0.8;
+  }
+  .pill[aria-pressed='true'] .n,
+  .tag[aria-pressed='true'] .n {
     color: rgb(var(--accent-1));
+    opacity: 1;
   }
 </style>
 
 <script>
   const TO_URL: Record<string, string> = { product: 'products', game: 'games' };
+  let cat = 'all';
+  let tag = '';
 
-  function apply(filter: string) {
+  const tagsOf = (el: HTMLElement): string[] => {
+    try {
+      return JSON.parse(el.dataset.projectTags || '[]');
+    } catch {
+      return [];
+    }
+  };
+
+  function apply() {
+    const root = document.querySelector<HTMLElement>('[data-project-filter]');
+    if (!root) return;
+    // A tag the new category doesn't have is dropped.
+    const chips = [...root.querySelectorAll<HTMLButtonElement>('.tag')];
+    const count = (b: HTMLButtonElement) => Number(b.dataset[cat === 'all' ? 'nAll' : cat === 'product' ? 'nProduct' : 'nGame'] || 0);
+    if (tag && !chips.some((b) => b.dataset.tag === tag && count(b) > 0)) tag = '';
+    chips.forEach((b) => {
+      const n = count(b);
+      b.hidden = n === 0;
+      b.setAttribute('aria-pressed', b.dataset.tag === tag ? 'true' : 'false');
+      const label = b.querySelector('.n');
+      if (label) label.textContent = String(n);
+    });
+    root.querySelectorAll<HTMLButtonElement>('.pill').forEach((b) => {
+      b.setAttribute('aria-pressed', b.dataset.value === cat ? 'true' : 'false');
+    });
     document.querySelectorAll<HTMLElement>('[data-project-category]').forEach((card) => {
-      card.hidden = filter !== 'all' && card.dataset.projectCategory !== filter;
-    });
-    document.querySelectorAll<HTMLButtonElement>('[data-project-filter] .pill').forEach((btn) => {
-      btn.setAttribute('aria-pressed', btn.dataset.value === filter ? 'true' : 'false');
+      const inCat = cat === 'all' || card.dataset.projectCategory === cat;
+      card.hidden = !inCat || (!!tag && !tagsOf(card).includes(tag));
     });
   }
 
-  function readFromUrl(): string {
-    const q = new URL(location.href).searchParams.get('type');
-    const hit = Object.entries(TO_URL).find(([, v]) => v === q);
-    return hit && document.querySelector(`[data-project-filter] [data-value="${hit[0]}"]`) ? hit[0] : 'all';
+  function readFromUrl() {
+    const q = new URL(location.href).searchParams;
+    const hit = Object.entries(TO_URL).find(([, v]) => v === q.get('type'));
+    cat = hit && document.querySelector(`[data-project-filter] [data-value="${hit[0]}"]`) ? hit[0] : 'all';
+    tag = q.get('tag') ?? '';
   }
 
-  function writeToUrl(filter: string) {
+  function writeToUrl() {
     const u = new URL(location.href);
-    if (filter === 'all') u.searchParams.delete('type');
-    else u.searchParams.set('type', TO_URL[filter]);
+    if (cat === 'all') u.searchParams.delete('type');
+    else u.searchParams.set('type', TO_URL[cat]);
+    if (tag) u.searchParams.set('tag', tag);
+    else u.searchParams.delete('tag');
     history.replaceState(history.state, '', u);
   }
 
   function init() {
     const root = document.querySelector<HTMLElement>('[data-project-filter]');
     if (!root) return;
-    apply(readFromUrl());
+    readFromUrl();
+    apply();
     root.querySelectorAll<HTMLButtonElement>('.pill').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const v = btn.dataset.value ?? 'all';
-        apply(v);
-        writeToUrl(v);
+        cat = btn.dataset.value ?? 'all';
+        apply();
+        writeToUrl();
+      });
+    });
+    root.querySelectorAll<HTMLButtonElement>('.tag').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const v = btn.dataset.tag ?? '';
+        tag = tag === v ? '' : v;
+        apply();
+        writeToUrl();
       });
     });
   }
