@@ -42,7 +42,7 @@ type Dict = {
     visitSite: string;
     trailer: string;
   };
-  projectFilter: { all: string; products: string; games: string; aria: string };
+  projectFilter: { all: string; products: string; games: string; aria: string; tagsAria: string };
   projectCard: { view: string };
   blogCard: { read: string; watch: string };
   notFound: { errorTag: string; title: string; body: string; restart: string; description: string };
@@ -92,7 +92,7 @@ const en: Dict = {
     visitSite: 'Visit site ↗',
     trailer: 'Trailer ↗',
   },
-  projectFilter: { all: 'All', products: 'Products & Web', games: 'Games', aria: 'Filter projects' },
+  projectFilter: { all: 'All', products: 'Products & Web', games: 'Games', aria: 'Filter projects', tagsAria: 'Filter by tag' },
   projectCard: { view: 'Details →' },
   blogCard: { read: 'Read →', watch: 'Watch →' },
   notFound: {
@@ -149,7 +149,7 @@ const tr: Dict = {
     visitSite: 'Siteyi aç ↗',
     trailer: 'Fragman ↗',
   },
-  projectFilter: { all: 'Tümü', products: 'Ürün ve web', games: 'Oyunlar', aria: 'Projeleri filtrele' },
+  projectFilter: { all: 'Tümü', products: 'Ürün ve web', games: 'Oyunlar', aria: 'Projeleri filtrele', tagsAria: 'Etikete göre filtrele' },
   projectCard: { view: 'Detaylar →' },
   blogCard: { read: 'Oku →', watch: 'İzle →' },
   notFound: {
