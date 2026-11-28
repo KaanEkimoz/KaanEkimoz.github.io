@@ -27,6 +27,7 @@ gallery:
   - "../../assets/projects/draw-rush/gallery/01.png"
   - "../../assets/projects/draw-rush/gallery/02.png"
 youtubeId: "k2DOHk8m15U"
+youtubeShortId: "WCcSWe-5O0Y"
 published: true
 order: 4
 ---

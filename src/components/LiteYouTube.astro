@@ -11,17 +11,20 @@
 interface Props {
   id: string;
   title?: string;
+  /** A Short: 9:16 box and YouTube's vertical poster. */
+  vertical?: boolean;
 }
 
-const { id, title = 'YouTube video' } = Astro.props;
+const { id, title = 'YouTube video', vertical = false } = Astro.props;
 
-// Try maxres first, but it doesn't always exist for older videos. The component
-// falls back to hqdefault on error via the inline onerror handler below.
-const posterMax = `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
+// Try maxres (or, for Shorts, the 1080x1920 oardefault) first; it doesn't
+// always exist for older videos, so the inline onerror handler below falls
+// back to hqdefault.
+const posterMax = `https://i.ytimg.com/vi/${id}/${vertical ? 'oardefault' : 'maxresdefault'}.jpg`;
 const posterFallback = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 ---
 
-<lite-youtube data-id={id} data-title={title} class="lite-yt">
+<lite-youtube data-id={id} data-title={title} class:list={['lite-yt', { 'is-short': vertical }]}>
   <button type="button" aria-label={`Play: ${title}`} class="lite-yt-btn">
     <img
       src={posterMax}

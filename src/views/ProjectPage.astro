@@ -16,7 +16,7 @@ interface Props {
 
 const { project, lang } = Astro.props;
 const { Content } = await render(project);
-const { title, platform, genres, year, duration, role, description, techStack, links, coverImage, gallery, youtubeId } =
+const { title, platform, genres, year, duration, role, description, techStack, links, coverImage, gallery, youtubeId, youtubeShortId } =
   project.data;
 
 // The cover is a branded marketing asset, not a screenshot: keep it out of
@@ -81,11 +81,25 @@ const external = [
     </header>
 
     {
-      youtubeId && (
+      /* Trailer and Short side by side at the same height: 16:9 next to 9:16
+         means widths of (16/9)² ≈ 3.16 : 1. On phones the Short sits under
+         the trailer, at a phone-like width. */
+      youtubeId && youtubeShortId ? (
+        <div class="mb-10 grid gap-4 sm:grid-cols-[minmax(0,3.16fr)_minmax(0,1fr)] items-start">
+          <LiteYouTube id={youtubeId} title={`${title} — trailer`} />
+          <div class="w-full max-w-[280px] mx-auto sm:max-w-none">
+            <LiteYouTube id={youtubeShortId} title={`${title} — short`} vertical />
+          </div>
+        </div>
+      ) : youtubeId ? (
         <div class="mb-10">
           <LiteYouTube id={youtubeId} title={`${title} — trailer`} />
         </div>
-      )
+      ) : youtubeShortId ? (
+        <div class="mb-10 max-w-[320px]">
+          <LiteYouTube id={youtubeShortId} title={`${title} — short`} vertical />
+        </div>
+      ) : null
     }
 
     {
