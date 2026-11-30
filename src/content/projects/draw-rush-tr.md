@@ -23,10 +23,6 @@ gallery:
   - "../../assets/projects/draw-rush/gallery/06-showroom-shop.webp"
   - "../../assets/projects/draw-rush/gallery/07-settings-languages.webp"
   - "../../assets/projects/draw-rush/gallery/08-skins.webp"
-  - "../../assets/projects/draw-rush/cover.png"
-  - "../../assets/projects/draw-rush/gallery/01.png"
-  - "../../assets/projects/draw-rush/gallery/02.png"
-youtubeId: "k2DOHk8m15U"
 youtubeShortId: "WCcSWe-5O0Y"
 published: true
 order: 4
