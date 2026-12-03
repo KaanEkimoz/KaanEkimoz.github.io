@@ -110,6 +110,27 @@ const tags = [...new Set(items.flatMap((i) => i.tags))]
   .tag[hidden] {
     display: none;
   }
+  /* Phones: the tags become one line you swipe sideways instead of a block
+     of rows; the edges fade so it's clear there's more. */
+  @media (max-width: 639px) {
+    .tags {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      margin-inline: -20px;
+      padding: 2px 20px;
+      scroll-padding-inline: 20px;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 28px), transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 28px), transparent);
+    }
+    .tags::-webkit-scrollbar {
+      display: none;
+    }
+    .tag {
+      flex: none;
+    }
+  }
   .pill:hover,
   .tag:hover {
     color: rgb(var(--text-100));
@@ -170,6 +191,8 @@ const tags = [...new Set(items.flatMap((i) => i.tags))]
     root.querySelectorAll<HTMLButtonElement>('.pill').forEach((b) => {
       b.setAttribute('aria-pressed', b.dataset.value === cat ? 'true' : 'false');
     });
+    // Keep the picked tag in view on the swipeable phone row.
+    root.querySelector<HTMLElement>('.tag[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     document.querySelectorAll<HTMLElement>('[data-project-category]').forEach((card) => {
       const inCat = cat === 'all' || card.dataset.projectCategory === cat;
       card.hidden = !inCat || (!!tag && !tagsOf(card).includes(tag));
@@ -200,6 +223,8 @@ const tags = [...new Set(items.flatMap((i) => i.tags))]
     root.querySelectorAll<HTMLButtonElement>('.pill').forEach((btn) => {
       btn.addEventListener('click', () => {
         cat = btn.dataset.value ?? 'all';
+        // A new category starts its tag row from the beginning.
+        root.querySelector<HTMLElement>('.tags')?.scrollTo({ left: 0 });
         apply();
         writeToUrl();
       });
