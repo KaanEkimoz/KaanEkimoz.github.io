@@ -17,7 +17,7 @@ const homeHref = localizedPath('/', lang);
 ---
 
 <a class="skip" href="#main">{t('nav.skip', lang)}</a>
-<header class="site-header">
+<header class="site-header" data-site-header>
   <div class="inner">
     <a href={homeHref} class="word" aria-label={`kaanusta.dev — ${t('nav.home', lang)}`}>
       <Mark size={18} />
@@ -30,13 +30,8 @@ const homeHref = localizedPath('/', lang);
           NAV.map((item) => {
             const href = localizedPath(item.href, lang);
             return (
-              <a href={href} aria-current={isActive(href) ? 'page' : undefined} class:list={{ dl: item.key === 'download' }}>
-                {item.key === 'download' && (
-                  <svg class="dl-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
-                  </svg>
-                )}
-                <span class="label">{t(`nav.${item.key}`, lang)}</span>
+              <a href={href} aria-current={isActive(href) ? 'page' : undefined}>
+                {t(`nav.${item.key}`, lang)}
               </a>
             );
           })
@@ -45,8 +40,27 @@ const homeHref = localizedPath('/', lang);
       <LanguageToggle lang={lang} />
       <a class="cta" href={`${homeHref}#contact`}>{t('nav.contact', lang)}</a>
       <ThemeToggle lang={lang} />
+      <button type="button" class="menu-btn" aria-expanded="false" aria-controls="site-menu" aria-label={t('nav.menu', lang)}>
+        <span class="bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
     </div>
   </div>
+
+  <!-- Phones: the page links and Contact move into this menu; language and
+       theme stay in the bar. -->
+  <nav id="site-menu" class="menu" aria-label={t('nav.main', lang)} hidden>
+    {
+      NAV.map((item) => {
+        const href = localizedPath(item.href, lang);
+        return (
+          <a href={href} aria-current={isActive(href) ? 'page' : undefined}>
+            {t(`nav.${item.key}`, lang)}
+          </a>
+        );
+      })
+    }
+    <a class="menu-cta" href={`${homeHref}#contact`}>{t('nav.contact', lang)}</a>
+  </nav>
 </header>
 
 <style>
@@ -116,9 +130,6 @@ const homeHref = localizedPath('/', lang);
     color: rgb(var(--text-100));
     background: rgb(var(--bg-elev-2));
   }
-  .dl-icon {
-    display: none;
-  }
   .cta {
     height: 34px;
     padding: 0 14px;
@@ -137,44 +148,107 @@ const homeHref = localizedPath('/', lang);
   .cta:active {
     transform: scale(0.96);
   }
+  .menu-btn,
+  .menu {
+    display: none;
+  }
   @media (max-width: 760px) {
     .inner {
       gap: 8px;
       padding-inline: max(14px, env(safe-area-inset-left, 0px)) max(14px, env(safe-area-inset-right, 0px));
     }
-    .nav {
-      margin-right: 0;
-    }
-    .nav a {
-      padding: 8px 7px;
-      font-size: 0.86rem;
-    }
-    .word {
-      font-size: 0.8rem;
-      gap: 6px;
-    }
+    .nav,
     .cta {
       display: none;
     }
-  }
-  /* Four nav items + toggles don't fit beside the wordmark on phones;
-     keep only the mark there, and show Download as an icon. */
-  @media (max-width: 560px) {
-    .nav a.dl {
-      display: inline-flex;
-      align-items: center;
+    .word {
+      font-size: 0.84rem;
+      gap: 7px;
     }
-    .dl-icon {
-      display: block;
+    .menu-btn {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 36px;
+      margin-left: 2px;
+      border-radius: 10px;
+      color: rgb(var(--text-100));
+      transition: background-color 0.2s;
     }
-    .nav a.dl .label {
+    .menu-btn:hover,
+    .menu-btn[aria-expanded='true'] {
+      background: rgb(var(--bg-elev-2));
+    }
+    .menu-btn:focus-visible {
+      outline: 2px solid rgb(var(--accent-1));
+      outline-offset: 2px;
+    }
+    /* Three bars that turn into an X while the menu is open. */
+    .bars {
+      position: relative;
+      width: 18px;
+      height: 12px;
+    }
+    .bars span {
       position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      white-space: nowrap;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      border-radius: 2px;
+      background: currentColor;
+      transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.15s;
     }
+    .bars span:nth-child(1) { top: 0; }
+    .bars span:nth-child(2) { top: 5px; }
+    .bars span:nth-child(3) { top: 10px; }
+    .menu-btn[aria-expanded='true'] .bars span:nth-child(1) { transform: translateY(5px) rotate(45deg); }
+    .menu-btn[aria-expanded='true'] .bars span:nth-child(2) { opacity: 0; }
+    .menu-btn[aria-expanded='true'] .bars span:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
+    .menu:not([hidden]) {
+      display: grid;
+      gap: 2px;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      padding: 10px max(14px, env(safe-area-inset-left, 0px)) 16px;
+      background: rgb(var(--bg-base));
+      border-bottom: 1px solid rgb(var(--border));
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      box-shadow: 0 18px 30px -18px rgb(0 0 0 / 0.45);
+      animation: menu-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .menu a {
+      display: flex;
+      align-items: center;
+      min-height: 46px;
+      padding: 0 12px;
+      border-radius: 10px;
+      font-size: 1rem;
+      color: rgb(var(--text-200));
+    }
+    .menu a:hover,
+    .menu a[aria-current='page'] {
+      color: rgb(var(--text-100));
+      background: rgb(var(--bg-elev-2));
+    }
+    .menu a.menu-cta {
+      justify-content: center;
+      margin-top: 8px;
+      font-weight: 500;
+      color: #fff;
+      background: rgb(var(--accent-strong));
+    }
+  }
+  @keyframes menu-in {
+    from { opacity: 0; transform: translateY(-6px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .menu:not([hidden]) { animation: none; }
+  }
+  /* Very narrow phones: keep only the mark so the toggles and the menu fit. */
+  @media (max-width: 359px) {
     .word > span {
       position: absolute;
       width: 1px;
@@ -182,25 +256,6 @@ const homeHref = localizedPath('/', lang);
       overflow: hidden;
       clip: rect(0 0 0 0);
       white-space: nowrap;
-    }
-  }
-  @media (max-width: 389px) {
-    .inner {
-      gap: 4px;
-    }
-    .nav a {
-      padding: 8px 4px;
-      font-size: 0.78rem;
-    }
-    .right {
-      gap: 2px;
-    }
-    .right :global(.lang-pill) {
-      min-width: 28px;
-      padding: 0 5px;
-    }
-    .right :global(.theme-btn) {
-      width: 32px;
     }
   }
   @media (prefers-reduced-transparency: reduce) {
@@ -211,3 +266,42 @@ const homeHref = localizedPath('/', lang);
     }
   }
 </style>
+
+<script>
+  // Phone menu. Listeners sit on the document once, so the header that
+  // ClientRouter swaps in on every page keeps working without re-binding.
+  const header = () => document.querySelector<HTMLElement>('[data-site-header]');
+  const setOpen = (open: boolean) => {
+    const h = header();
+    const btn = h?.querySelector<HTMLButtonElement>('.menu-btn');
+    const menu = h?.querySelector<HTMLElement>('.menu');
+    if (!btn || !menu) return;
+    btn.setAttribute('aria-expanded', String(open));
+    menu.hidden = !open;
+  };
+  const isOpen = () => header()?.querySelector('.menu-btn')?.getAttribute('aria-expanded') === 'true';
+
+  document.addEventListener('click', (e) => {
+    const target = e.target as Element | null;
+    if (target?.closest('[data-site-header] .menu-btn')) return setOpen(!isOpen());
+    if (isOpen() && target?.closest('[data-site-header] .menu a')) setOpen(false);
+  });
+  // Touching anywhere outside the header closes it. Capture phase, because
+  // some links (the project cards) stop their click from bubbling.
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (isOpen() && !(e.target as Element | null)?.closest('[data-site-header]')) setOpen(false);
+    },
+    true,
+  );
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isOpen()) {
+      setOpen(false);
+      header()?.querySelector<HTMLButtonElement>('.menu-btn')?.focus();
+    }
+  });
+  // Back to a wide screen, or away to another page: start closed.
+  matchMedia('(min-width: 761px)').addEventListener('change', (m) => m.matches && setOpen(false));
+  document.addEventListener('astro:before-swap', () => setOpen(false));
+</script>

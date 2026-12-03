@@ -19,7 +19,7 @@ export const BCP47: Record<Lang, string> = {
 };
 
 type Dict = {
-  nav: { projects: string; download: string; blog: string; resume: string; home: string; contact: string; skip: string; main: string };
+  nav: { projects: string; download: string; menu: string; blog: string; resume: string; home: string; contact: string; skip: string; main: string };
   footer: { links: string };
   blogIndex: { eyebrow: string; title: string; subtitle: string; empty: string; back: string; updated: string };
   projectsIndex: { eyebrow: string; title: string; subtitle: string };
@@ -58,7 +58,7 @@ type Dict = {
 };
 
 const en: Dict = {
-  nav: { projects: 'Projects', download: 'Download', blog: 'Blog', resume: 'Resume', home: 'home', contact: 'Contact', skip: 'Skip to content', main: 'Main' },
+  nav: { projects: 'Projects', download: 'Download', menu: 'Menu', blog: 'Blog', resume: 'Resume', home: 'home', contact: 'Contact', skip: 'Skip to content', main: 'Main' },
   footer: { links: 'Elsewhere' },
   blogIndex: {
     eyebrow: 'Writing',
@@ -115,7 +115,7 @@ const en: Dict = {
 };
 
 const tr: Dict = {
-  nav: { projects: 'Projeler', download: 'İndir', blog: 'Blog', resume: 'Özgeçmiş', home: 'ana sayfa', contact: 'İletişim', skip: 'İçeriğe geç', main: 'Ana menü' },
+  nav: { projects: 'Projeler', download: 'İndir', menu: 'Menü', blog: 'Blog', resume: 'Özgeçmiş', home: 'ana sayfa', contact: 'İletişim', skip: 'İçeriğe geç', main: 'Ana menü' },
   footer: { links: 'Diğer hesaplar' },
   blogIndex: {
     eyebrow: 'Yazılar',
