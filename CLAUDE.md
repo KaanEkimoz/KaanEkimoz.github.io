@@ -90,6 +90,7 @@ These come from mistakes made in earlier sessions. Follow them in every session,
 /drawrush-privacy    hidden, raw HTML in public/drawrush-privacy/ (bypasses Astro)
 /drawrush-terms      hidden, raw HTML in public/drawrush-terms/ (same pattern)
 /chat                hidden, private Claude chat (see below)
+/otobus              Huzur Otobüs (bus tracker for Tarabya Diyanet Gençlik Merkezi): source in `apps/huzur-otobus/` (README there), `prebuild` generates the gitignored `public/otobus/`; the UI is `src/page.html`, iOS-style with its own light/dark palette (doesn't follow the site theme); run `npm run build && npm test` in that folder after changes; its API is a separate Worker
 /tr/...              Turkish mirror of every page except /chat, /drawrush-privacy, /drawrush-terms and the /brickgame-* redirects
 /rss.xml, /tr/rss.xml
 ```
