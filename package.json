@@ -4,9 +4,11 @@
   "version": "0.1.0",
   "description": "kaanusta.dev — Kaan Usta's portfolio + blog",
   "scripts": {
+    "predev": "node apps/huzur-otobus/build.mjs --pages public/otobus",
     "dev": "astro dev",
+    "prestart": "node apps/huzur-otobus/build.mjs --pages public/otobus",
     "start": "astro dev",
-    "prebuild": "node scripts/github-activity.mjs",
+    "prebuild": "node apps/huzur-otobus/build.mjs --pages public/otobus && node scripts/github-activity.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",

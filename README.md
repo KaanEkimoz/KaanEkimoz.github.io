@@ -98,6 +98,10 @@ node -e "require('sharp')(require('fs').readFileSync('scripts/og-image.svg')).fl
 
 `/chat` is a private page (noindex, kept out of the sitemap). The page lives in `src/pages/chat.astro` and talks to a Cloudflare Worker in `worker/`, which holds the Anthropic API key and the passwords. The Worker is deployed separately with `npx wrangler deploy` — setup, secrets and the database are documented in [`worker/README.md`](worker/README.md).
 
+## Huzur Otobüs
+
+[Otobüs takibi](/otobus/) bu depoda yer alır. Kaynak ve API dağıtım notları için [uygulama belgelerine](apps/huzur-otobus/README.md) bakın. Arayüz, portfolyo derlenirken otomatik hazırlanır.
+
 ## Deployment
 
 Pushing to `main` triggers `.github/workflows/deploy.yml`, which builds with Astro and publishes to GitHub Pages. Working branch is `dev/claude` — PRs land on `main` and deploy follows automatically.
