@@ -31,3 +31,6 @@ src/data/github-activity.json
 # planning docs (kept local, not deployed)
 CLAUDE_CODE_KICKOFF.md
 tmp/
+
+# Generated Huzur Otobüs frontend
+/public/otobus/
