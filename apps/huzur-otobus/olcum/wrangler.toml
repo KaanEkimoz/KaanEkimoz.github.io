@@ -1,0 +1,19 @@
+# Huzur Otobüs recorder: measures how long 25A / 25Y buses really take to reach
+# the Huzur Mahallesi stops. No secrets. See ../README.md.
+name = "huzur-otobus-olcum"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+# Every minute.
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "huzur-otobus-olcum"
+database_id = "a39f342b-7ef6-411b-9ce8-5b9c8d075d40"
+migrations_dir = "migrations"
+
+[observability]
+enabled = true

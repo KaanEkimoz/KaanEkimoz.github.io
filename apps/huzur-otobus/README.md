@@ -13,4 +13,24 @@ Tarabya Diyanet Gençlik Merkezi için mobil otobüs takip uygulaması.
 
 Bu klasörde dış bağımlılık olmadan `npm run build && npm test` çalışır; Sites için çıktı `dist/server/index.js`. Worker’ı GitHub Pages’in statik yayımlamasından ayrı dağıtmak gerekir. `node build.mjs --pages <hedef>` yalnızca web arayüzünü, manifesti, servis çalışanını ve ikonları üretir. Portfolyonun `prebuild` komutu bu çıktıyı `public/otobus/` altına hazırlar. Üretilen dosyalar kaynak değildir.
 
-Varışlar İETT’den, araç konumları bağımsız iett-middle aracısından gelir. Çıkış saati tahmini varıştan yalnızca yürüyüş süresini (1–15 dk) çıkarır; GPS verisi süre hesabını değiştirmez. Sarıyer yönünde 25A ve 25Y, Huzur’dan dört durak önce Hacıosman Metro’dan kalkar ve İETT canlı listesine ancak kalkışa yakın girer. Bu yüzden sayfa, iett-middle üzerinden İETT kalkış saatlerini (hafta içi, cumartesi, pazar) çeker, kalkışa 4 dk yol ekler ve canlı listede olmayan otobüsleri “≈” ile gösterir. Saatler alınamazsa sayfadaki 4 Aralık 2026 tarihli kopya kullanılır; resmî tatillerde gerçek sefer saatleri farklı olabilir. Kullanıcının adresi, GPS'i veya otobüs plakaları paylaşılmaz.
+Varışlar İETT’den, araç konumları bağımsız iett-middle aracısından gelir. Çıkış saati tahmini, listede görünen varış dakikasından yalnızca yürüyüş süresini (1–15 dk) çıkarır. Varış dakikası, ölçüm varsa aşağıdaki ölçüm Worker’ından, yoksa İETT’den gelir. Sarıyer yönünde 25A ve 25Y, Huzur’dan dört durak önce Hacıosman Metro’dan kalkar ve İETT canlı listesine ancak kalkışa yakın girer. Bu yüzden sayfa, iett-middle üzerinden İETT kalkış saatlerini (hafta içi, cumartesi, pazar) çeker, kalkışa 4 dk yol ekler ve canlı listede olmayan otobüsleri “≈” ile gösterir. Saatler alınamazsa sayfadaki 4 Aralık 2026 tarihli kopya kullanılır; resmî tatillerde gerçek sefer saatleri farklı olabilir. Kullanıcının adresi, GPS'i veya otobüs plakaları paylaşılmaz.
+
+## Ölçüm Worker’ı (`olcum/`)
+
+İETT’nin “x dk” tahmini o anki trafiği bilmiyor. `olcum/` klasöründeki Cloudflare Worker (`huzur-otobus-olcum`, D1 veritabanı `huzur-otobus-olcum`) dakikada bir 25A ve 25Y’nin GPS konumlarını ve İETT tahminlerini kaydeder. Her konumu sayfadaki güzergâh çizgisine oturtup durağa kalan yol mesafesini hesaplar; otobüs durağa vardığında yaklaşma boyunca her noktadan durağa gerçekte kaç dakika sürdüğünü saklar. Sarıyer yönünde ayrıca tarifedeki Hacıosman kalkışından Huzur’a varışa kadar geçen süreyi tutar.
+
+Sayfa `/tahmin?durak=<durak>` adresinden şunları alır:
+- Yoldaki her otobüs için, aynı gün tipinde (hafta içi, cumartesi, pazar) ve aynı saatlerde son 35 günde ölçülen süreler, son bir saatte geçen otobüslerin süreleriyle harmanlanır.
+- Hacıosman’da bekleyen otobüs için sıradaki kalkış saati ile ölçülen kalkış-varış süresi kullanılır.
+- Planlı (≈) satırlar için 4 dk yerine ölçülen kalkış-varış süresi kullanılır.
+
+Bir mesafe ve saat için en az 4 ölçüm yoksa (ya da Worker’a ulaşılamazsa) sayfa İETT’nin dakikasını gösterir. Ölçülen süre İETT’den 2 dk veya daha fazla farklıysa satırda “İETT tahmini N dk” notu çıkar. `/durum` kaç geçiş ölçüldüğünü gösterir. Ham konumlar 2 gün, ölçümler 120 gün tutulur; sayfayı kullananlarla ilgili hiçbir şey kaydedilmez.
+
+```sh
+cd olcum
+npx -y wrangler@4 d1 migrations apply huzur-otobus-olcum --remote   # yeni migration varsa
+npx -y wrangler@4 deploy
+```
+
+Yerel deneme: `npx -y wrangler@4 dev --test-scheduled --var IETT_API:http://127.0.0.1:<port>` ile İETT yerine sahte bir sunucu verilebilir; `curl 'http://localhost:8787/__scheduled?cron=*+*+*+*+*'` bir çalıştırma tetikler. Testler: bu klasörde `npm test` (`olcum/model.test.mjs` dahil). Worker güzergâh çizgisini ve durak koordinatlarını deploy sırasında `src/page.html` içinden okur; güzergâh değişirse Worker’ı yeniden deploy et.
+

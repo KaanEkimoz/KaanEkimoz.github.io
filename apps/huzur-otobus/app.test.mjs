@@ -78,3 +78,20 @@ test('Sarıyer side adds planned Hacıosman departures by day type, without doub
  assert.deepEqual(plain(sandbox.plannedFor('114072',sat,[]).map(x=>[x.line,x.minutes])),[['25A',14]]);
  assert.match(html,/for\(let i=1;i<=15;i\+\+\)/);
 });
+test('measured travel times replace İETT minutes only for matching, fresh rows, and lengthen planned rides',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const html=await (await app.fetch(new Request('https://service.test/'))).text();
+ const sandbox={Intl};const plain=x=>JSON.parse(JSON.stringify(x));
+ runInNewContext(html.slice(html.indexOf("const PLAN_STOP="),html.indexOf('async function loadPlan(')).replace(/^const |^let /gm,'var '),sandbox);
+ runInNewContext(html.slice(html.indexOf('function measured('),html.indexOf('function render(){')),sandbox);
+ const now=Date.parse('2026-12-04T19:55:00Z');
+ const live=[{line:'25A',minutes:3,destination:'Sarıyer'},{line:'25Y',minutes:8,destination:'Yeni Uyum'},{line:'25A',minutes:null,destination:'Sarıyer'}];
+ const learned={checkedAt:now-30000,arrivals:[{line:'25A',iett:3,est:10,from:'plan'},{line:'25Y',iett:12,est:15,from:'gps'}],plan:{'25A':{min:6,n:9}}};
+ assert.deepEqual(plain(sandbox.measured(live,learned,now).map(r=>[r.line,r.minutes,r.iett??null])),[['25A',10,3],['25Y',8,null],['25A',null,null]],'25Y differs too much from the recorder row to be the same bus');
+ assert.deepEqual(plain(sandbox.measured(live,{...learned,checkedAt:now-200000},now)),plain(live),'stale recorder answer is ignored');
+ assert.deepEqual(plain(sandbox.measured(live,null,now)),plain(live));
+ assert.deepEqual(plain(sandbox.rideTimes(learned)),{'25A':6});
+ sandbox.plan={'25A':{H:['23:00'],C:[],P:[]},'25Y':{H:['23:50'],C:[],P:[]}};
+ assert.deepEqual(plain(sandbox.plannedFor('114072',now,[],sandbox.rideTimes(learned)).map(x=>[x.line,x.minutes])),[['25A',11],['25Y',59]]);
+ assert.match(html,/LEARN_URL='https:\/\/huzur-otobus-olcum\.kaanekimoz\.workers\.dev\/tahmin'/);
+});
