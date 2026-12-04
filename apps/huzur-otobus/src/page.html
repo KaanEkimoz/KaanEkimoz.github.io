@@ -1,164 +1,151 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f4f7f5"><script id="themeBoot">try{if(localStorage.getItem("huzur-theme")==="dark"){document.documentElement.dataset.theme="dark";document.querySelector('meta[name="theme-color"]').content="#101916";}}catch{}</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="description" content="Huzur Mahallesi durağında 25A ve 25Y için otobüs konumları ve tahmini varışlar."><title>Tarabya Diyanet Gençlik Merkezi · Otobüs Takibi</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./ikon.svg"><link rel="apple-touch-icon" href="./ikon.png"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous">
 <style>
-/* Huzur Otobüs — iOS-style app shell. System font, grouped cards, one tint. */
+/* Huzur Otobüs. Plain iOS look: system greys, hairlines, one accent, text buttons. */
 :root{
  color-scheme:light;
- --bg:#f4f7f5;--card:#fff;--card2:#f6f9f7;--fill:#e7eee9;--thumb:#fff;
- --label:#0f1f19;--secondary:#56685f;--tertiary:#84958c;--sep:rgba(15,31,25,.09);
- --tint:#1c7a57;--tint-press:#156246;--on-tint:#fff;--tint-soft:#e2f2ea;--tint-text:#156246;
- --a:#1c7a57;--a-text:#fff;--y:#6a52c8;--y-text:#fff;--y-soft:#ece8fb;--y-soft-text:#4b3891;
- --bar:rgba(244,247,245,.72);--shadow:0 1px 2px rgba(15,31,25,.04),0 8px 24px rgba(15,31,25,.06);
- --map:#e9f0ec;--grid:rgba(31,90,64,.08);
- font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+ --bg:#f2f2f7;--card:#fff;--fill:rgba(118,118,128,.12);--thumb:#fff;
+ --label:#000;--secondary:rgba(60,60,67,.6);--tertiary:rgba(60,60,67,.3);--sep:rgba(60,60,67,.18);
+ --accent:#007aff;--on-accent:#fff;
+ --a:#ff9500;--y:#5856d6;--line-text:#fff;
+ --bar:rgba(242,242,247,.8);--map:#e5e5ea;--map-line:rgba(0,0,0,.05);
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
  -webkit-font-smoothing:antialiased;font-synthesis:none;color:var(--label);background:var(--bg)
 }
 html[data-theme=dark]{
  color-scheme:dark;
- --bg:#101916;--card:#17231e;--card2:#1d2b25;--fill:#1d2b25;--thumb:#33463d;
- --label:#eef6f1;--secondary:#a7b9af;--tertiary:#7b8e84;--sep:rgba(255,255,255,.08);
- --tint:#3fcf92;--tint-press:#35b880;--on-tint:#05271a;--tint-soft:rgba(63,207,146,.14);--tint-text:#7fe3b6;
- --a:#3fcf92;--a-text:#05271a;--y:#a08cf5;--y-text:#170d3a;--y-soft:rgba(160,140,245,.16);--y-soft-text:#cfc3ff;
- --bar:rgba(16,25,22,.72);--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
- --map:#13201b;--grid:rgba(159,214,186,.07)
+ --bg:#000;--card:#1c1c1e;--fill:rgba(118,118,128,.24);--thumb:#636366;
+ --label:#fff;--secondary:rgba(235,235,245,.6);--tertiary:rgba(235,235,245,.3);--sep:rgba(84,84,88,.6);
+ --accent:#0a84ff;--on-accent:#fff;
+ --a:#ff9f0a;--y:#5e5ce6;
+ --bar:rgba(0,0,0,.75);--map:#1c1c1e;--map-line:rgba(255,255,255,.05)
 }
 *{box-sizing:border-box}
-html,body{transition:background-color .3s ease,color .3s ease}
-body{margin:0;background:var(--bg);min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+body{margin:0;background:var(--bg);min-height:100vh;padding-bottom:env(safe-area-inset-bottom);transition:background-color .25s}
 button,select{font:inherit;color:inherit}
-button{cursor:pointer;-webkit-tap-highlight-color:transparent}
-:focus-visible{outline:3px solid color-mix(in srgb,var(--tint) 55%,transparent);outline-offset:2px}
-a{color:var(--tint-text);text-decoration:none}
-a:hover{text-decoration:underline;text-underline-offset:3px}
-p{margin:0;line-height:1.45}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+a{color:var(--accent);text-decoration:none}
+p{margin:0;line-height:1.4}
 h1,h2{margin:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.text-btn{color:var(--accent);font-size:1.0625rem;min-height:44px;padding:0 2px;transition:opacity .1s}
+.text-btn:active{opacity:.35}
 
-/* Translucent navigation bar */
-.top{position:sticky;top:0;z-index:1000;background:var(--bar);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);border-bottom:.5px solid var(--sep)}
-.top-inner{max-width:1080px;margin:auto;height:56px;padding:0 max(16px,env(safe-area-inset-left)) 0 max(16px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:env(safe-area-inset-top);box-sizing:content-box}
-.brand{display:flex;align-items:center;gap:10px;min-width:0;font-size:.95rem;font-weight:600;letter-spacing:-.01em}
-.brand>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.logo{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--tint);color:var(--on-tint)}
-.logo svg{width:19px;height:19px}
-.top-actions{display:flex;gap:6px;flex:none}
-.icon-btn{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:var(--fill);color:var(--label);transition:transform .1s ease-out,background-color .2s}
-.icon-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.icon-btn:active{transform:scale(.92)}
-.theme-toggle .sun{display:none}
-html[data-theme=dark] .theme-toggle .sun{display:block}
-html[data-theme=dark] .theme-toggle .moon{display:none}
+/* Bar */
+.top{position:sticky;top:0;z-index:1000;background:var(--bar);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-bottom:.5px solid var(--sep);padding-top:env(safe-area-inset-top)}
+.top-inner{max-width:1040px;margin:auto;height:52px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{min-width:0;font-size:.9375rem;font-weight:600;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-actions{display:flex;align-items:center;gap:14px;flex:none}
 
-/* Large title */
-main{max-width:1080px;margin:auto;padding:22px max(16px,env(safe-area-inset-left)) 32px}
-.hero{padding:6px 4px 20px}
-h1{font-size:clamp(2.1rem,6vw,2.9rem);line-height:1.05;letter-spacing:-.035em;font-weight:700}
-.lede{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:10px;color:var(--secondary);font-size:.95rem}
+/* Theme switch: Açık on the left, Koyu on the right */
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:2px;border-radius:9px;background:var(--fill)}
+.seg::before{content:'';position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:7px;background:var(--thumb);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04);transition:transform .3s cubic-bezier(.3,.9,.3,1)}
+.seg span:not(.sr){position:relative;z-index:1;display:grid;place-items:center;font-size:.8125rem;font-weight:500;letter-spacing:-.01em}
+.theme-toggle{min-height:32px;min-width:112px}
+.theme-toggle span:not(.sr){min-height:28px;padding:0 10px;color:var(--label)}
+.theme-toggle[aria-pressed=true]::before{transform:translateX(100%)}
+.theme-toggle .on{font-weight:600}
 
-/* Layout */
-.layout{display:grid;gap:16px;align-items:start}
-.stack{display:grid;gap:16px;min-width:0}
-@media(min-width:900px){
- .layout{grid-template-columns:minmax(0,420px) minmax(0,1fr)}
- .map-panel{position:sticky;top:76px}
-}
+/* Content */
+main{max-width:1040px;margin:auto;padding:20px 16px 32px}
+.hero{padding:4px 4px 18px}
+h1{font-size:2.125rem;line-height:1.1;letter-spacing:-.025em;font-weight:700}
+.lede{margin-top:4px;color:var(--secondary);font-size:.9375rem}
+.direction{display:grid;grid-template-columns:1fr 1fr;padding:2px;border-radius:9px;background:var(--fill);position:relative;margin-bottom:22px}
+.direction::before{content:'';position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:7px;background:var(--thumb);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04);transition:transform .3s cubic-bezier(.3,.9,.3,1)}
+.direction:has(button:nth-child(2)[aria-pressed=true])::before{transform:translateX(100%)}
+.direction button{position:relative;z-index:1;min-height:34px;font-size:.875rem;font-weight:500;color:var(--label)}
+.direction button[aria-pressed=true]{font-weight:600}
 
-/* Cards */
-.card{min-width:0;background:var(--card);border-radius:22px;padding:18px;box-shadow:var(--shadow)}
-.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
-.card-head h2,.title{font-size:1.15rem;font-weight:650;letter-spacing:-.02em}
-.section-label{display:block;font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tertiary);margin:0 2px 10px}
-.meta{color:var(--secondary);font-size:.84rem;line-height:1.45}
+.layout{display:grid;gap:22px;align-items:start}
+.stack{display:grid;gap:22px;min-width:0}
+@media(min-width:900px){.direction{max-width:400px}.layout{grid-template-columns:minmax(0,400px) minmax(0,1fr)}.map-panel{position:sticky;top:72px}}
 
-/* Segmented control with a sliding thumb */
-.switch{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:12px;background:var(--fill)}
-.switch::before{content:'';position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:9px;background:var(--thumb);box-shadow:0 1px 3px rgba(0,0,0,.12),0 3px 8px rgba(0,0,0,.06);transition:transform .38s cubic-bezier(.2,.9,.25,1)}
-.switch:has(button:nth-child(2)[aria-pressed=true])::before{transform:translateX(100%)}
-.switch button{position:relative;z-index:1;border:0;background:none;min-height:38px;border-radius:9px;font-size:.93rem;font-weight:550;color:var(--secondary);transition:color .2s}
-.switch button[aria-pressed=true]{color:var(--label);font-weight:650}
+/* Grouped sections */
+.group{min-width:0}
+.group-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 4px 6px}
+.group-head h2{font-size:1.25rem;font-weight:700;letter-spacing:-.02em}
+.group-head .text-btn{min-height:32px;font-size:.9375rem}
+.card{background:var(--card);border-radius:12px;overflow:hidden}
+.foot{padding:7px 4px 0;color:var(--secondary);font-size:.8125rem;line-height:1.4}
+.meta{color:var(--secondary);font-size:.8125rem}
 
-/* Inset list row with a picker */
-.list{margin-top:14px;border-radius:14px;background:var(--card2);overflow:hidden}
-.list-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:0 6px 0 14px}
-.list-row label{font-size:.97rem}
+/* Arrivals board */
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:60px;padding:8px 16px;position:relative}
+.row+.row::before{content:'';position:absolute;top:0;left:70px;right:0;border-top:.5px solid var(--sep)}
+.chip{display:inline-grid;place-items:center;min-width:42px;height:26px;padding:0 6px;border-radius:6px;background:var(--a);color:var(--line-text);font-size:.875rem;font-weight:700;letter-spacing:-.01em}
+.chip.y{background:var(--y)}
+.row span:nth-child(2){font-size:1.0625rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row strong{font-size:1.25rem;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{padding:16px;color:var(--secondary);font-size:.9375rem}
+.station-links{padding:0}
+.station-links a{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 16px;border-top:.5px solid var(--sep);font-size:1.0625rem}
+.station-links a::after{content:'›';color:var(--tertiary);font-size:1.4rem;line-height:1}
+
+/* Departure planner */
+.cell{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 6px 0 16px}
+.cell+.cell,.cell+.go-cell{border-top:.5px solid var(--sep)}
+.cell label{font-size:1.0625rem}
 .picker{position:relative;display:flex;align-items:center}
-.picker select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--tint-text);font-weight:600;font-size:.97rem;min-height:44px;padding:0 30px 0 10px;border-radius:10px;cursor:pointer;text-align:right}
-.picker svg{position:absolute;right:8px;width:14px;height:14px;pointer-events:none;color:var(--tint-text);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-
-/* Primary button */
-.go{display:block;width:100%;margin-top:14px;min-height:52px;border:0;border-radius:14px;background:var(--tint);color:var(--on-tint);font-size:1.02rem;font-weight:650;letter-spacing:-.01em;transition:transform .1s ease-out,background-color .2s}
-.go:hover{background:var(--tint-press)}
-.go:active{transform:scale(.98);background:var(--tint-press)}
-
-/* Departure result */
-.result{margin-top:14px;padding:16px;border-radius:16px;background:var(--tint-soft);color:var(--secondary);font-size:.93rem;line-height:1.45;animation:rise .35s cubic-bezier(.2,.9,.25,1)}
+.picker select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--secondary);font-size:1.0625rem;min-height:44px;padding:0 26px 0 8px;cursor:pointer;text-align:right}
+.picker::after{content:'›';position:absolute;right:10px;color:var(--tertiary);font-size:1.4rem;line-height:1;pointer-events:none}
+.go-cell{padding:12px 16px 16px}
+.go{display:block;width:100%;min-height:50px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-size:1.0625rem;font-weight:600;transition:opacity .1s}
+.go:active{opacity:.7}
+.result{padding:2px 16px 18px;color:var(--secondary);font-size:.9375rem;line-height:1.4}
 .result:empty{display:none}
-.exit-label{display:block;font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tint-text)}
-.exit-clock{display:block;margin:2px 0 8px;font-size:clamp(3.2rem,13vw,4rem);font-weight:700;line-height:1;letter-spacing:-.045em;color:var(--label);font-variant-numeric:tabular-nums}
-.exit-count{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;background:var(--tint);color:var(--on-tint);font-size:.9rem;font-weight:650;font-variant-numeric:tabular-nums}
-.exit-note{display:block;margin-top:10px;color:var(--secondary);font-size:.86rem}
-@keyframes rise{from{opacity:0;transform:translateY(6px)}}
-
-/* Small pill buttons */
-.pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--tint-soft);color:var(--tint-text);font-size:.88rem;font-weight:600;white-space:nowrap;transition:transform .1s ease-out,background-color .2s,color .2s}
-.pill:active{transform:scale(.95)}
-.pill svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.notify{display:flex;align-items:flex-start;gap:10px;margin-top:14px;flex-wrap:wrap}
-.notify p{flex:1 1 11rem;padding-top:8px}
-.notify button[aria-pressed=true]{background:var(--tint);color:var(--on-tint)}
-.privacy{margin-top:10px;color:var(--tertiary)}
-
-/* Arrivals list */
-.arrivals{margin-top:4px}
-.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:56px;padding:8px 2px;border-bottom:.5px solid var(--sep)}
-.row:last-child{border-bottom:0}
-.row span:nth-child(2){font-size:.97rem;color:var(--label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row strong{font-size:1.08rem;font-weight:650;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
-.chip{display:inline-grid;place-items:center;min-width:46px;height:28px;padding:0 8px;border-radius:8px;background:var(--a);color:var(--a-text);font-size:.85rem;font-weight:700;letter-spacing:-.01em}
-.chip.y{background:var(--y);color:var(--y-text)}
-.lede .chip{min-width:0;height:24px;font-size:.78rem}
-.empty{padding:14px 2px;color:var(--secondary);font-size:.93rem}
-.station-links{margin-top:12px;font-size:.87rem}
+.exit-label{display:block;font-size:.9375rem;color:var(--secondary)}
+.exit-clock{display:block;margin:2px 0 4px;font-size:4rem;font-weight:700;line-height:1.02;letter-spacing:-.04em;color:var(--label);font-variant-numeric:tabular-nums}
+.exit-count{display:block;font-size:1.0625rem;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+.exit-note{display:block;margin-top:6px;font-size:.875rem;color:var(--secondary)}
+.notify{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:6px 16px;border-top:.5px solid var(--sep)}
+.notify p{flex:1;font-size:.875rem;color:var(--secondary)}
+.notify .text-btn{flex:none;font-size:1rem}
+.notify button[aria-pressed=true]{color:var(--secondary)}
+.privacy{padding:7px 4px 0}
 
 /* Map */
-.map{height:clamp(320px,56vh,560px);margin-top:12px;border-radius:16px;overflow:hidden;z-index:0;background-color:var(--map);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
-.map-key{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:.82rem;color:var(--secondary)}
+.map{height:clamp(320px,56vh,560px);z-index:0;background-color:var(--map);background-image:linear-gradient(var(--map-line) 1px,transparent 1px),linear-gradient(90deg,var(--map-line) 1px,transparent 1px);background-size:24px 24px}
+.map-key{display:flex;gap:16px;flex-wrap:wrap;padding:10px 16px;border-top:.5px solid var(--sep);font-size:.8125rem;color:var(--secondary)}
 .map-key .k{display:inline-flex;align-items:center;gap:6px}
-.map-key i{width:9px;height:9px;border-radius:50%;background:var(--tint)}
+.map-key i{width:8px;height:8px;border-radius:50%;background:var(--label)}
 .map-key i.local{background:var(--tertiary)}
-.map-key i.metro{border-radius:3px;background:var(--y)}
-#mapStatus{margin-top:8px}
-.pin{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:9px;background:var(--a);color:var(--a-text);font-size:.78rem;font-weight:700;white-space:nowrap;border:2px solid var(--card);box-shadow:0 2px 8px rgba(0,0,0,.25)}
-.pin.y{background:var(--y);color:var(--y-text)}
-.pin .busmark{width:14px;height:14px;flex:none}
-.pin.stop{display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:50%;background:var(--label);color:var(--card);font-size:9px}
-.pin.metro{padding:3px 5px;background:var(--y-soft);color:var(--y-soft-text);border-color:var(--card)}
-.poi{display:block;width:11px;height:11px;border-radius:50%;background:var(--tertiary);border:2px solid var(--card)}
+.map-key i.metro{border-radius:2px;background:var(--y)}
+.map-key i.a{width:14px;height:3px;border-radius:2px;background:var(--a)}
+.map-key i.y{width:14px;height:3px;border-radius:2px;background:var(--y)}
+#mapStatus{padding:7px 4px 0}
+.pin{display:inline-block;padding:2px 6px;border-radius:5px;background:var(--a);color:var(--line-text);font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 0 0 2px var(--card),0 2px 6px rgba(0,0,0,.25)}
+.pin.y{background:var(--y)}
+.pin .busmark{display:none}
+.pin.stop{display:grid;place-items:center;width:18px;height:18px;padding:0;border-radius:50%;background:var(--label);color:transparent;font-size:0}
+.pin.metro{padding:1px 5px;background:var(--y);color:#fff}
+.pin.metro::after{content:'M';font-size:11px;font-weight:700}
+.poi{display:block;width:9px;height:9px;border-radius:50%;background:var(--tertiary);box-shadow:0 0 0 2px var(--card)}
 .leaflet-container{background:transparent!important;font:inherit}
-.leaflet-container .leaflet-control-attribution{background:var(--bar)!important;color:var(--secondary);backdrop-filter:blur(10px);border-radius:8px 0 0 0;font-size:10px}
-.leaflet-container .leaflet-control-attribution a{color:var(--tint-text)}
-.leaflet-bar{border:0!important;box-shadow:var(--shadow)!important;border-radius:12px!important;overflow:hidden}
+.leaflet-container .leaflet-control-attribution{background:var(--bar)!important;color:var(--secondary);font-size:10px}
+.leaflet-container .leaflet-control-attribution a{color:var(--accent)}
+.leaflet-bar{border:0!important;box-shadow:0 1px 4px rgba(0,0,0,.18)!important;border-radius:8px!important;overflow:hidden}
 .leaflet-control-zoom a{background:var(--card)!important;color:var(--label)!important;border-color:var(--sep)!important}
-.leaflet-tooltip.transit-label{background:var(--card);border:0;color:var(--label);box-shadow:0 2px 10px rgba(0,0,0,.14);border-radius:8px;font-size:12px;font-weight:550;padding:3px 8px}
+.leaflet-tooltip.transit-label{background:var(--card);border:0;color:var(--label);box-shadow:0 1px 4px rgba(0,0,0,.2);border-radius:6px;font-size:12px;font-weight:500;padding:2px 7px}
 .leaflet-tooltip.transit-label:before{display:none}
-html[data-theme=dark] .leaflet-overlay-pane path[stroke="#287f61"]{stroke:#3fcf92}
-html[data-theme=dark] .leaflet-overlay-pane path[stroke="#7863b9"]{stroke:#a08cf5}
+.leaflet-overlay-pane path[stroke="#287f61"]{stroke:var(--a)}
+.leaflet-overlay-pane path[stroke="#7863b9"]{stroke:var(--y)}
 
-footer{margin:22px 4px 0;color:var(--tertiary);font-size:.8rem;line-height:1.5}
+footer{margin:26px 4px 0;color:var(--secondary);font-size:.75rem;line-height:1.5}
 footer a{color:var(--secondary);text-decoration:underline;text-underline-offset:2px}
 
-@media(max-width:440px){.brand{font-size:.88rem}.card{padding:16px;border-radius:20px}main{padding-top:16px}}
-@media(prefers-reduced-motion:reduce){*,::before{animation:none!important;transition:none!important}}
+@media(max-width:420px){.theme-toggle{min-width:100px}.theme-toggle span:not(.sr){padding:0 8px}.brand{font-size:.875rem}}
+@media(prefers-reduced-motion:reduce){*,::before{transition:none!important}}
 @media(prefers-reduced-transparency:reduce){.top{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}}
-</style></head><body><header class="top"><div class="top-inner"><div class="brand"><span class="logo" aria-hidden="true"><svg class="busmark" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12a2 2 0 0 1 2 2v12a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 17.5v-12a2 2 0 0 1 2-2ZM4 11h16M7 19v2m10-2v2M7 15h1.5m7 0H17M10 6h4"/></svg></span><span>Tarabya Diyanet Gençlik Merkezi</span></div><div class="top-actions"><button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Koyu tema" aria-pressed="false" title="Koyu temaya geç"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 13.4A8.6 8.6 0 0 1 10.6 3.3 8.7 8.7 0 1 0 20.7 13.4Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><span class="theme-label sr" aria-hidden="true">Koyu</span></button><button class="icon-btn" id="share" type="button" aria-label="Paylaş" title="Paylaş"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/></svg></button></div></div></header>
-<main><section class="hero"><h1>Huzur Mahallesi</h1><p class="lede"><span class="chip">25A</span><span class="chip y">25Y</span><span>Tahmini varışlar ve araç konumları</span></p></section>
+</style></head><body><header class="top"><div class="top-inner"><div class="brand"><span>Tarabya Diyanet Gençlik Merkezi</span></div><div class="top-actions"><button class="seg theme-toggle" id="themeToggle" type="button" aria-label="Tema: açık veya koyu" aria-pressed="false" title="Tema"><span data-mode="light">Açık</span><span data-mode="dark">Koyu</span><span class="theme-label sr" aria-hidden="true">Koyu</span></button><button class="text-btn" id="share" type="button">Paylaş</button></div></div></header>
+<main><section class="hero"><h1>Huzur Mahallesi</h1><p class="lede">25A ve 25Y · tahmini varışlar ve araç konumları</p></section>
+<h2 id="exitTitle" class="sr">Yön Seç</h2>
+<div class="direction" role="group" aria-label="Durak yönü"><button type="button" data-stop="114071" aria-pressed="true">Hacıosman</button><button type="button" data-stop="114072" aria-pressed="false">Sarıyer M.</button></div>
 <div class="layout"><div class="stack">
-<section class="card exit" aria-labelledby="exitTitle"><h2 id="exitTitle" class="section-label">Yön Seç</h2>
-<div class="switch" role="group" aria-label="Durak yönü"><button type="button" data-stop="114071" aria-pressed="true">Hacıosman</button><button type="button" data-stop="114072" aria-pressed="false">Sarıyer M.</button></div>
-<div class="list"><div class="list-row jump"><label for="walk">Durağa yürüyüşüm</label><span class="picker"><select id="walk"></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></span></div></div>
-<button id="go" class="go" type="button">Dışarı çıkacağım</button><div id="tip" class="result" role="status"></div><div class="notify"><button id="notify" class="pill" type="button" aria-pressed="false">Bildirim aç</button><p id="notifyStatus" class="meta" role="status">Uygulama açıkken çıkışa 5 dakika kala uyarır.</p></div><p id="walkPref" class="meta privacy" role="status">Yürüyüş süren bu tarayıcıda kaydedilir.</p></section>
-<section class="card" aria-labelledby="arrivalTitle"><div class="card-head"><div><h2 id="arrivalTitle">Yaklaşan otobüsler</h2><div id="status" class="meta" role="status"></div></div><button class="pill" id="refresh" type="button" aria-label="Veriyi yenile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Yenile</button></div><div id="arrivals" class="arrivals"></div>
-<div class="station-links"><a id="official" href="https://iett.istanbul/StationDetail?dkod=114071" target="_blank" rel="noopener">İETT durak sayfası ↗</a></div></section></div>
-<section class="card map-panel" aria-labelledby="mapTitle"><div class="card-head"><h2 id="mapTitle">Otobüs haritası</h2><button class="pill" id="fit" type="button">Araçları göster</button></div><div id="map" class="map" aria-label="Durak ve otobüs haritası"></div><div class="map-key"><span class="k"><i></i>Huzur Mahallesi</span><span class="k"><i class="local"></i>Otobüs durağı</span><span class="k"><i class="metro"></i>Metro</span></div><p class="meta" id="mapStatus" role="status"></p></section></div>
+<section class="group" aria-labelledby="arrivalTitle"><div class="group-head"><h2 id="arrivalTitle">Yaklaşan otobüsler</h2><button class="text-btn" id="refresh" type="button" aria-label="Veriyi yenile">Yenile</button></div><div class="card"><div id="arrivals" class="arrivals"></div><div class="station-links"><a id="official" href="https://iett.istanbul/StationDetail?dkod=114071" target="_blank" rel="noopener">İETT durak sayfası</a></div></div><div id="status" class="meta foot" role="status"></div></section>
+<section class="group exit" aria-labelledby="exitTitle2"><div class="group-head"><h2 id="exitTitle2">Ne zaman çıkmalıyım?</h2></div><div class="card"><div class="cell jump"><label for="walk">Durağa yürüyüşüm</label><span class="picker"><select id="walk"></select></span></div><div class="go-cell"><button id="go" class="go" type="button">Dışarı çıkacağım</button></div><div id="tip" class="result" role="status"></div><div class="notify"><p id="notifyStatus" role="status">Uygulama açıkken çıkışa 5 dakika kala uyarır.</p><button id="notify" class="text-btn" type="button" aria-pressed="false">Bildirim aç</button></div></div><p id="walkPref" class="meta privacy" role="status">Yürüyüş süren bu tarayıcıda kaydedilir.</p></section>
+</div>
+<section class="group map-panel" aria-labelledby="mapTitle"><div class="group-head"><h2 id="mapTitle">Harita</h2><button class="text-btn" id="fit" type="button">Araçları göster</button></div><div class="card"><div id="map" class="map" aria-label="Durak ve otobüs haritası"></div><div class="map-key"><span class="k"><i class="a"></i>25A</span><span class="k"><i class="y"></i>25Y</span><span class="k"><i></i>Huzur Mahallesi</span><span class="k"><i class="local"></i>Durak</span><span class="k"><i class="metro"></i>Metro</span></div></div><p class="meta" id="mapStatus" role="status"></p></section></div>
 <footer>Varışlar: <a href="https://iett.istanbul/StationDetail?dkod=114071">İETT</a>. Konumlar: <a href="https://iettapi.pcislocked.net/docs">iett-middle</a>. Güzergâh çizgileri: İETT. Resmî İETT uygulaması değildir.</footer>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
@@ -176,6 +163,10 @@ function applyTheme(mode,persist=false){
 applyTheme(document.documentElement.dataset.theme);
 themeToggle.onclick=()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark',true);
 const PUBLIC_APP='https://kaanusta.dev/otobus/';
+// Açık | Koyu switch: a tap on a half picks that theme; the status bar follows.
+themeToggle.onclick=e=>{const now=document.documentElement.dataset.theme==='dark'?'dark':'light';const want=e.target.closest('[data-mode]')?.dataset.mode||(now==='dark'?'light':'dark');if(want!==now)applyTheme(want,true)};
+const syncBar=()=>{const dark=document.documentElement.dataset.theme==='dark';document.querySelector('meta[name="theme-color"]').content=dark?'#000000':'#f2f2f7';themeToggle.querySelectorAll('[data-mode]').forEach(s=>s.classList.toggle('on',(s.dataset.mode==='dark')===dark))};
+syncBar();new MutationObserver(syncBar).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 const PUBLIC_API='https://huzur-otobus.slopedleaf129.chatgpt.site/api';
 const API_URL=location.pathname.startsWith('/otobus/')?PUBLIC_API:new URL('./api',document.baseURI).href;
 const stops={'114071':[41.135911,29.045005],'114072':[41.135794,29.044686]}, $=s=>document.querySelector(s);
