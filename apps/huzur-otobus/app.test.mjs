@@ -65,3 +65,16 @@ test('portfolio assets and notification navigation work beneath /otobus/',async(
  const manifest=await(await get('/manifest.webmanifest')).json();
  assert.equal(new URL(manifest.start_url,'https://kaanusta.dev/otobus/manifest.webmanifest').href,'https://kaanusta.dev/otobus/');
 });
+test('Sarıyer side adds planned Hacıosman departures by day type, without doubling live buses',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const html=await (await app.fetch(new Request('https://service.test/'))).text();
+ const sandbox={Intl};const plain=x=>JSON.parse(JSON.stringify(x));runInNewContext(html.slice(html.indexOf("const PLAN_STOP="),html.indexOf('async function loadPlan(')).replace(/^const |^let /gm,'var '),sandbox);
+ sandbox.plan={'25A':{H:['22:20','23:00'],C:['22:30'],P:[]},'25Y':{H:['23:50'],C:[],P:[]}};
+ const fri=Date.parse('2026-12-04T19:55:00Z'); // Friday 22:55 in Istanbul
+ assert.deepEqual(plain(sandbox.plannedFor('114072',fri,[]).map(x=>[x.line,x.minutes,x.planned])),[['25A',9,'23.00'],['25Y',59,'23.50']]);
+ assert.deepEqual(plain(sandbox.plannedFor('114072',fri,[{line:'25A',minutes:7}]).map(x=>x.line)),['25Y']);
+ assert.equal(sandbox.plannedFor('114071',fri,[]).length,0);
+ const sat=Date.parse('2026-12-05T19:20:00Z'); // Saturday 22:20
+ assert.deepEqual(plain(sandbox.plannedFor('114072',sat,[]).map(x=>[x.line,x.minutes])),[['25A',14]]);
+ assert.match(html,/for\(let i=1;i<=15;i\+\+\)/);
+});

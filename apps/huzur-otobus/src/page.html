@@ -78,6 +78,10 @@ h1{font-size:2.125rem;line-height:1.1;letter-spacing:-.025em;font-weight:700}
 .row span:nth-child(2){font-size:1.0625rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row strong{font-size:1.25rem;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .empty{padding:16px;color:var(--secondary);font-size:.9375rem}
+.row.plan strong{color:var(--secondary);font-weight:500}
+.row.plan span:nth-child(2) small{display:block;font-size:.8125rem;color:var(--secondary)}
+.plan-note{position:relative;padding:10px 16px 12px;color:var(--secondary);font-size:.8125rem;line-height:1.35}
+.plan-note::before{content:'';position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
 .station-links{padding:0}
 .station-links a{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 16px;border-top:.5px solid var(--sep);font-size:1.0625rem}
 .station-links a::after{content:'›';color:var(--tertiary);font-size:1.4rem;line-height:1}
@@ -142,8 +146,8 @@ footer a{color:var(--secondary);text-decoration:underline;text-underline-offset:
 <h2 id="exitTitle" class="sr">Yön Seç</h2>
 <div class="direction" role="group" aria-label="Durak yönü"><button type="button" data-stop="114071" aria-pressed="true">Hacıosman</button><button type="button" data-stop="114072" aria-pressed="false">Sarıyer M.</button></div>
 <div class="layout"><div class="stack">
-<section class="group" aria-labelledby="arrivalTitle"><div class="group-head"><h2 id="arrivalTitle">Yaklaşan otobüsler</h2><button class="text-btn" id="refresh" type="button" aria-label="Veriyi yenile">Yenile</button></div><div class="card"><div id="arrivals" class="arrivals"></div><div class="station-links"><a id="official" href="https://iett.istanbul/StationDetail?dkod=114071" target="_blank" rel="noopener">İETT durak sayfası</a></div></div><div id="status" class="meta foot" role="status"></div></section>
 <section class="group exit" aria-labelledby="exitTitle2"><div class="group-head"><h2 id="exitTitle2">Ne zaman çıkmalıyım?</h2></div><div class="card"><div class="cell jump"><label for="walk">Durağa yürüyüşüm</label><span class="picker"><select id="walk"></select></span></div><div class="go-cell"><button id="go" class="go" type="button">Dışarı çıkacağım</button></div><div id="tip" class="result" role="status"></div><div class="notify"><p id="notifyStatus" role="status">Uygulama açıkken çıkışa 5 dakika kala uyarır.</p><button id="notify" class="text-btn" type="button" aria-pressed="false">Bildirim aç</button></div></div><p id="walkPref" class="meta privacy" role="status">Yürüyüş süren bu tarayıcıda kaydedilir.</p></section>
+<section class="group" aria-labelledby="arrivalTitle"><div class="group-head"><h2 id="arrivalTitle">Yaklaşan otobüsler</h2><button class="text-btn" id="refresh" type="button" aria-label="Veriyi yenile">Yenile</button></div><div class="card"><div id="arrivals" class="arrivals"></div><div class="station-links"><a id="official" href="https://iett.istanbul/StationDetail?dkod=114071" target="_blank" rel="noopener">İETT durak sayfası</a></div></div><div id="status" class="meta foot" role="status"></div></section>
 </div>
 <section class="group map-panel" aria-labelledby="mapTitle"><div class="group-head"><h2 id="mapTitle">Harita</h2><button class="text-btn" id="fit" type="button">Araçları göster</button></div><div class="card"><div id="map" class="map" aria-label="Durak ve otobüs haritası"></div><div class="map-key"><span class="k"><i class="a"></i>25A</span><span class="k"><i class="y"></i>25Y</span><span class="k"><i></i>Huzur Mahallesi</span><span class="k"><i class="local"></i>Durak</span><span class="k"><i class="metro"></i>Metro</span></div></div><p class="meta" id="mapStatus" role="status"></p></section></div>
 <footer>Varışlar: <a href="https://iett.istanbul/StationDetail?dkod=114071">İETT</a>. Konumlar: <a href="https://iettapi.pcislocked.net/docs">iett-middle</a>. Güzergâh çizgileri: İETT. Resmî İETT uygulaması değildir.</footer>
@@ -171,9 +175,9 @@ const PUBLIC_API='https://huzur-otobus.slopedleaf129.chatgpt.site/api';
 const API_URL=location.pathname.startsWith('/otobus/')?PUBLIC_API:new URL('./api',document.baseURI).href;
 const stops={'114071':[41.135911,29.045005],'114072':[41.135794,29.044686]}, $=s=>document.querySelector(s);
 let selected=new URLSearchParams(location.search).get('durak');if(!Object.hasOwn(stops,selected))selected='114071';let active=false,map,stopMarker,layers,routeLayer,activeRequest=0,current,timer,autoFit=true;
-function getPref(){try{const v=localStorage.getItem('huzur-walk');return /^(?:[1-9]|1[0-9]|2[0-5])$/.test(v??'')?v:'';}catch{return '';}}
+function getPref(){try{const v=localStorage.getItem('huzur-walk');return /^(?:[1-9]|1[0-5])$/.test(v??'')?v:'';}catch{return '';}}
 function savePref(v){try{if(v)localStorage.setItem('huzur-walk',v);else localStorage.removeItem('huzur-walk');return true;}catch{return false;}}
-const walk=$('#walk');walk.append(new Option('Seç',''));for(let i=1;i<=25;i++)walk.append(new Option(i+' dk',i));walk.value=getPref();
+const walk=$('#walk');walk.append(new Option('Seç',''));for(let i=1;i<=15;i++)walk.append(new Option(i+' dk',i));walk.value=getPref();
 function showWalkPref(saved=true){
  $('#walkPref').textContent=!saved?'Tarayıcı kayıt yapamadı. Seçimin yalnızca bu açık sayfa için geçerli.':walk.value?'Bu tarayıcıda kayıtlı: '+walk.value+' dk yürüyüş.':'Yürüyüş süren bu tarayıcıda kaydedilir.';
 }
@@ -204,8 +208,44 @@ function initMap(){
 function direction(){document.querySelectorAll('[data-stop]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stop===selected)));$('#official').href='https://iett.istanbul/StationDetail?dkod='+selected;if(map){stopMarker.setLatLng(stops[selected]);layers.clearLayers();routeLayer.clearLayers();for(const [line,geometry] of Object.entries(routeGeometry[selected]))L.polyline(geometry,{color:line==='25A'?'#287f61':'#7863b9',opacity:.8,weight:3.2,interactive:false}).addTo(routeLayer);map.setView(stops[selected],15)}}
 function fit(){if(map)map.fitBounds([stops[selected],...(current?.buses||[]).map(b=>[b.lat,b.lon])],{padding:[30,36],maxZoom:15});}
 function tag(line){const s=document.createElement('span');s.className='chip'+(line==='25Y'?' y':'');s.textContent=line;return s}
-function render(){const a=$('#arrivals');a.replaceChildren();for(const r of current.arrivals??[]){const row=document.createElement('div'), name=document.createElement('span'), time=document.createElement('strong');row.className='row';name.textContent=r.destination;time.textContent=r.minutes===null?'B · belirsiz':r.minutes===0?'Şimdi':r.minutes+' dk';row.append(tag(r.line),name,time);a.append(row)}
-if(!a.children.length){const p=document.createElement('p');p.className='empty';p.textContent=current.arrivals===null?'İETT varış verisi şu anda alınamadı. Resmî sayfayı deneyebilirsin.':'Bu yönde şu anda 25A veya 25Y tahmini görünmüyor.';a.append(p)}
+// Planned departures. On the Sarıyer side every 25A and 25Y starts at Hacıosman Metro,
+// four stops before Huzur, and İETT's live list only shows a bus once it is about to leave.
+// So the official timetable (weekday / Saturday / Sunday) fills in the next buses:
+// departure from Hacıosman + about RIDE_MIN minutes of riding to Huzur.
+const PLAN_STOP='114072', RIDE_MIN=4, PLAN_DIR={'25A':'D','25Y':'G'};
+let plan={"25A":{"H":["06:00","06:25","06:45","07:10","07:25","07:45","08:10","08:35","09:00","09:25","10:00","10:40","11:05","11:35","12:10","12:45","13:20","13:50","14:30","15:00","15:30","15:50","16:20","16:50","17:20","17:55","18:25","19:00","19:40","20:15","20:55","21:35","22:20","23:00"],"C":["06:00","06:25","06:50","07:20","07:45","08:15","08:45","09:15","09:40","10:10","10:40","11:10","11:35","12:05","12:35","13:00","13:30","14:00","14:30","14:55","15:20","15:50","16:20","16:45","17:15","17:45","18:15","18:45","19:15","19:45","20:15","20:55","21:35","22:20","23:00"],"P":["07:00","07:30","08:05","08:40","09:10","09:40","10:10","10:45","11:20","12:00","12:25","12:55","13:20","13:50","14:20","14:50","15:25","16:00","16:35","17:10","17:50","18:30","19:05","19:35","20:10","20:45","21:30","22:15","23:00"]},"25Y":{"H":["06:05","06:35","07:00","07:30","07:56","08:20","08:45","09:15","09:50","10:25","11:15","11:45","12:25","13:00","13:35","14:05","14:40","15:20","16:05","16:35","17:30","18:05","18:40","19:15","19:50","20:30","21:10","22:10","23:50"],"C":["07:10","07:55","08:55","09:30","10:30","11:20","12:20","13:20","14:15","15:30","16:35","17:55","19:00","20:00","21:10","22:40"],"P":["07:10","08:55","10:25","12:10","13:40","15:45","18:00","20:00","21:50"]}};
+const planClock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Istanbul',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function istanbulNow(t){const p=Object.fromEntries(planClock.formatToParts(t).map(x=>[x.type,x.value]));return {day:p.weekday==='Sat'?'C':p.weekday==='Sun'?'P':'H',min:Number(p.hour)*60+Number(p.minute)}}
+function plannedFor(stop,base,live){
+ if(stop!==PLAN_STOP)return [];
+ const {day,min}=istanbulNow(base), used=new Set(), out=[];
+ for(const [line,days] of Object.entries(plan))for(const hhmm of days[day]??[]){
+  const dep=Number(hhmm.slice(0,2))*60+Number(hhmm.slice(3)), minutes=dep+RIDE_MIN-min;
+  if(dep<min||minutes>75)continue;
+  // A bus İETT already lists (waiting at Hacıosman or on its way) is not added twice.
+  const twin=live.findIndex((r,i)=>!used.has(i)&&r.line===line&&Number.isInteger(r.minutes)&&Math.abs(r.minutes-minutes)<=4);
+  if(twin>=0){used.add(twin);continue}
+  out.push({line,minutes,planned:hhmm.replace(':','.')});
+ }
+ return out;
+}
+async function loadPlan(){
+ try{const c=JSON.parse(localStorage.getItem('huzur-plan')||'null');if(c&&Date.now()-c.at<864e5&&c.data?.['25A']?.H?.length){plan=c.data;return}}catch{}
+ try{
+  const data={};
+  for(const [line,dir] of Object.entries(PLAN_DIR)){
+   const r=await fetch('https://iettapi.pcislocked.net/v1/routes/'+line+'/schedule',{cache:'no-store',credentials:'omit'});if(!r.ok)throw Error();
+   const rows=await r.json();data[line]={};
+   for(const d of ['H','C','P'])data[line][d]=[...new Set(rows.filter(x=>x.direction===dir&&x.day_type===d&&/^\d\d:\d\d$/.test(x.departure_time)).map(x=>x.departure_time))].sort();
+   if(!data[line].H.length)throw Error();
+  }
+  plan=data;try{localStorage.setItem('huzur-plan',JSON.stringify({at:Date.now(),data}))}catch{}
+  if(current&&selected===PLAN_STOP)render();
+ }catch{}
+}
+function render(){const a=$('#arrivals');a.replaceChildren();const live=current.arrivals??[], planned=plannedFor(selected,current.receivedAt??Date.now(),live);current.planned=planned;const rows=[...live,...planned].sort((x,y)=>(x.minutes??999)-(y.minutes??999));for(const r of rows){const row=document.createElement('div'), name=document.createElement('span'), time=document.createElement('strong');row.className=r.planned?'row plan':'row';if(r.planned){const sub=document.createElement('small');sub.textContent='Hacıosman’dan kalkış';name.append(r.planned+' ',sub)}else name.textContent=r.destination;time.textContent=r.planned?'≈ '+r.minutes+' dk':r.minutes===null?'B · belirsiz':r.minutes===0?'Şimdi':r.minutes+' dk';row.append(tag(r.line),name,time);a.append(row)}
+if(planned.length){const p=document.createElement('p');p.className='plan-note';p.textContent='≈ olanlar henüz kalkmadı: İETT kalkış saatine Hacıosman’dan '+RIDE_MIN+' dk yol eklendi.';a.append(p)}
+if(!a.children.length){const p=document.createElement('p');p.className='empty';p.textContent=current.arrivals===null&&!planned.length?'İETT varış verisi şu anda alınamadı. Resmî sayfayı deneyebilirsin.':'Bu yönde şu anda 25A veya 25Y tahmini görünmüyor.';a.append(p)}
 $('#status').textContent='Son kontrol: '+new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date(current.checkedAt));
 if(map){layers.clearLayers();for(const b of current.buses??[]){const m=L.marker([b.lat,b.lon],{icon:L.divIcon({className:'map-icon',html:'<span class="pin '+(b.line==='25Y'?'y':'')+'">'+busIcon+b.line+'</span>',iconAnchor:[17,14]})});const label=document.createElement('span');label.textContent=b.line+' · son konum '+new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit'}).format(new Date(b.seen));m.bindTooltip(label).addTo(layers)}if(autoFit&&current.buses?.length){fit();autoFit=false}}
 $('#mapStatus').textContent=current.buses===null?'Konum verisi alınamadı.':current.buses.length?current.buses.length+' araç · '+(selected==='114071'?'Hacıosman':'Sarıyer M.')+' yönü.'+(current.missingLines?.length?' Konumu alınamayan hat: '+current.missingLines.join(', ')+'.':''):'Seçili yönde gösterilebilir güncel konum yok.'+(current.missingLines?.length?' Konumu alınamayan hat: '+current.missingLines.join(', ')+'.':'');
@@ -220,9 +260,9 @@ function tip(){
  const el=$('#tip');
  activeExit=null;
  if(!current){el.textContent='Varış verisi kontrol ediliyor…';return}
- if(current.arrivals===null){el.textContent='Varış verisi alınamadığı için çıkış önerisi veremiyorum.';return}
+ if(current.arrivals===null&&!current.planned?.length){el.textContent='Varış verisi alınamadığı için çıkış önerisi veremiyorum.';return}
  if(!walk.value){el.textContent='Çıkış önerisi için durağa yürüyüş süreni seç.';return}
- const entries=current.arrivals.filter(r=>Number.isInteger(r.minutes));
+ const entries=[...(current.arrivals??[]),...(current.planned??[])].filter(r=>Number.isInteger(r.minutes)).sort((x,y)=>x.minutes-y.minutes);
  if(!entries.length){el.textContent='Bu yönde şu anda kullanılabilir varış tahmini yok.';return}
  const base=current.receivedAt??Date.now(), now=Date.now(), walkMinutes=Number(walk.value);
  const next=chooseExit(entries,base,now,walkMinutes);
@@ -231,7 +271,7 @@ function tip(){
  label.className='exit-label';label.textContent='Yurttan Çıkman Gereken Saat';
  clock.className='exit-clock';clock.dateTime=new Date(next.departAt).toISOString();clock.textContent=exitTime.format(next.departAt).replace(':','.');
  count.className='exit-count';
- note.className='exit-note';note.textContent=next.line+' · Durağa '+walkMinutes+' dk yürüyüş';
+ note.className='exit-note';note.textContent=next.line+(next.planned?' · Hacıosman’dan '+next.planned+' kalkışına göre':'')+' · Durağa '+walkMinutes+' dk yürüyüş';
  el.replaceChildren(label,clock,count,note);
  activeExit={departAt:next.departAt,count,line:next.line};
  updateCountdown();
@@ -279,5 +319,5 @@ async function refresh(){clearTimeout(timer);const started=Date.now(),id=++activ
 for(const b of document.querySelectorAll('[data-stop]'))b.onclick=()=>{if(selected===b.dataset.stop)return;selected=b.dataset.stop;current=null;active=false;activeExit=null;alertSent=false;autoFit=true;$('#tip').textContent='';$('#arrivals').replaceChildren();$('#mapStatus').textContent='Konumlar kontrol ediliyor…';const url=new URL(location.href);url.searchParams.set('durak',selected);history.replaceState(null,'',url);direction();refresh()};
 $('#fit').onclick=fit;$('#refresh').onclick=refresh;$('#go').onclick=()=>{active=true;activeExit=null;alertSent=false;$('#tip').textContent='Kontrol ediliyor…';refresh()};
 $('#share').onclick=async()=>{const url=new URL(PUBLIC_APP);url.searchParams.set('durak',selected);const data={title:'Tarabya Diyanet Gençlik Merkezi',text:'25A ve 25Y · Huzur Mahallesi',url:url.href};try{if(navigator.share){await navigator.share(data);return}}catch(e){if(e.name==='AbortError')return} window.open('https://wa.me/?text='+encodeURIComponent(data.text+' '+data.url),'_blank','noopener')};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!(active&&alertEnabled))clearTimeout(timer)}else refresh()});initMap();direction();refresh();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!(active&&alertEnabled))clearTimeout(timer)}else refresh()});initMap();direction();refresh();loadPlan();
 </script></body></html>
