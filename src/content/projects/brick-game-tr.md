@@ -9,6 +9,7 @@ description: "Tek başına baştan sona geliştirilmiş, cilalı bir mobil blok 
 techStack: ["Unity", "C#", "LevelPlay (ironSource)", "Unity IAP"]
 links:
   googlePlay: "https://play.google.com/store/apps/details?id=com.ekimozgames.brickgame"
+  appStore: "https://apps.apple.com/app/id6778177465"
 icon: "../../assets/projects/brick-game/icon.png"
 coverImage: "../../assets/projects/brick-game/cover.png"
 gallery:

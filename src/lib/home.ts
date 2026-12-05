@@ -26,7 +26,9 @@ export const copy = {
     ],
     note: { en: 'better code, better tomorrow :)', tr: 'daha iyi kod, daha iyi yarın :)' },
     now: { en: 'Currently Working On', tr: 'Üzerine Çalışıyorum' },
-    nowDesc: { en: 'Pet Services Marketplace', tr: 'Pet Hizmetleri Pazaryeri' },
+    nowGame: { en: 'Lane defense game', tr: 'Şerit savunma oyunu' },
+    nowFreelance: { en: '2 freelance projects', tr: '2 freelance proje' },
+    nowPrivate: { en: 'Private for now', tr: 'Şimdilik gizli' },
     nowLink: { en: 'View Project', tr: 'Projeyi Gör' },
     stack: { en: 'Tech Stack', tr: 'Tech Stack' },
     photoNote: { en: 'same guy, bigger dreams :)', tr: 'aynı Kaan, daha büyük hayaller :)' },
@@ -180,10 +182,9 @@ export const QA: { id: string; q: L10n; a: L10n; stats?: Record<Lang, string[]>;
     id: 'now',
     q: { en: 'What am I working on?', tr: 'Şu an ne üzerinde çalışıyorum?' },
     a: {
-      en: "Patimania, a marketplace connecting pet hotels, groomers and pet taxis with pet owners across Türkiye, on the web, iOS and Android (NestJS, Next.js, React Native). Payments wait in escrow until the service is done, and the database itself blocks double bookings. It's in soft launch: businesses are demo records for now, real payments open once the provider is connected, and the app is in Google Play closed testing and TestFlight.",
-      tr: "Patimania: Türkiye genelinde pet otellerini, kuaförleri ve pet taksileri hayvan sahipleriyle buluşturan, web, iOS ve Android'de çalışan bir pazaryeri (NestJS, Next.js, React Native). Ödeme, hizmet bitene kadar Ödeme Güvencesi'nde bekliyor; çift rezervasyonu veritabanı engelliyor. Ön yayında: işletmeler şimdilik demo kayıt, gerçek ödemeler sağlayıcı bağlanınca açılacak, uygulama Google Play kapalı testinde ve TestFlight'ta.",
+      en: "Mini Crowns, a five-lane castle defense game I'm building in Unity 6: you send an army of chibi soldiers against four enemy kingdoms and grow your castle from a wooden palisade into a white-and-gold citadel during the match. Alongside it I'm working on two freelance projects I can't share yet.",
+      tr: "Mini Crowns: Unity 6 ile geliştirdiğim beş şeritli bir kale savunma oyunu. Chibi askerlerden kurduğun orduyu dört düşman krallığa gönderiyorsun, maç sırasında da kalen ahşap bir çitten beyaz-altın bir hisara dönüşüyor. Bunun yanında henüz paylaşamadığım iki freelance proje üzerinde çalışıyorum.",
     },
-    stats: { en: ['2,441 commits', '68 tables', '76 E2E test suites'], tr: ['2.441 commit', '68 tablo', '76 uçtan uca test paketi'] },
     src: [],
   },
   {
