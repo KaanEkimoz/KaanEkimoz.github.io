@@ -1,14 +1,14 @@
 import {test} from 'node:test';import {strict as assert} from 'node:assert';import app,{parseArrivals,parseBuses} from './dist/server/index.js';
 test('estimates sorted, B is never treated as live minutes',()=>{assert.deepEqual(parseArrivals('departure-times-header content-header <span>25A</span><p>HACI<b>(20:00) 12 dk</b></p><span>25Y</span><p>Yeni Uyum<b>(19:54) 6 dk</b></p><span>25Y</span><p>Yeni Uyum<b>(20:02) B 15 dk</b></p>').map(x=>x.minutes),[6,12,null]);assert.throws(()=>parseArrivals('error'))});
 test('GPS removes stale vehicles and omits plate numbers',()=>{const now=Date.parse('2026-12-04T17:00:00Z'),r={route_code:'25Y',latitude:41.13,longitude:29.04,last_seen:'2026-12-04T16:59:11.000+0000',plate:'NOT SHARED'};const vehicles=parseBuses([r,{...r,last_seen:'2026-12-04T16:49:00Z'}, {...r,route_code:'25A'}],'25Y',now);assert.equal(vehicles.length,1);assert.equal(vehicles[0].plate,undefined)});
-test('mobile page and stop allowlist',async()=>{const request=pathname=>new Request('https://service.test'+pathname);assert.match(await (await app.fetch(request('/'))).text(),/Dışarı çıkacağım/);assert.equal((await app.fetch(request('/api?durak=999999'))).status,400);assert.equal((await (await app.fetch(request('/manifest.webmanifest'))).json()).display,'standalone')});
+test('mobile page and stop allowlist',async()=>{const request=pathname=>new Request('https://service.test'+pathname);const page=await (await app.fetch(request('/'))).text();assert.match(page,/Durağa kaç dakikada yürüyorsun\?/);assert.doesNotMatch(page,/Dışarı çıkacağım|id="go"/);assert.equal((await app.fetch(request('/api?durak=999999'))).status,400);assert.equal((await (await app.fetch(request('/manifest.webmanifest'))).json()).display,'standalone')});
 
 test('known upstream Istanbul timezone mismatch is normalized only when fresh',()=>{const now=Date.parse('2026-12-04T17:00:00Z'),v={route_code:'25Y',latitude:41.13,longitude:29.04,last_seen:'2026-12-04T19:59:11.000+0000'};assert.equal(parseBuses([v],'25Y',now)[0].seen,Date.parse('2026-12-04T16:59:11Z'));assert.equal(parseBuses([{...v,last_seen:'2026-12-04T19:30:00Z'}],'25Y',now).length,0)});
-test('serves notification worker, colored PNG and the requested navigation',async()=>{const q=async p=>app.fetch(new Request('https://service.test'+p));const sw=await q('/sw.js');assert.match(sw.headers.get('content-type'),/javascript/);assert.match(await sw.text(),/notificationclick/);const icon=await q('/ikon.png');assert.equal(icon.headers.get('content-type'),'image/png');assert.deepEqual([...new Uint8Array(await icon.arrayBuffer()).slice(0,4)],[137,80,78,71]);const html=await(await q('/')).text();assert.match(html,/Yön Seç/);assert.match(html,/Yurttan Çıkman Gereken Saat/);assert.match(html,/POLL_MS=30000/);assert.doesNotMatch(html,/tile.openstreetmap|cartocdn/);});
+test('serves notification worker, colored PNG and the requested navigation',async()=>{const q=async p=>app.fetch(new Request('https://service.test'+p));const sw=await q('/sw.js');assert.match(sw.headers.get('content-type'),/javascript/);assert.match(await sw.text(),/notificationclick/);const icon=await q('/ikon.png');assert.equal(icon.headers.get('content-type'),'image/png');assert.deepEqual([...new Uint8Array(await icon.arrayBuffer()).slice(0,4)],[137,80,78,71]);const html=await(await q('/')).text();assert.match(html,/Yön Seç/);assert.match(html,/En geç çıkış/);assert.doesNotMatch(html,/Yurttan Çıkman Gereken Saat|B · belirsiz/);assert.match(html,/POLL_MS=30000/);assert.doesNotMatch(html,/tile.openstreetmap|cartocdn/);});
 test('departure alert is opt-in, fires once in the five-minute window, and uses active worker',async()=>{
  const {runInNewContext}=await import('node:vm');const html=await (await app.fetch(new Request('https://service.test/'))).text();
  const code=html.slice(html.indexOf('async function maybeNotify('),html.indexOf("$('#notify').onclick"));
- const notifications=[],status={};const sandbox={alertEnabled:false,alertSent:false,Notification:{permission:'granted'},NOTIFY_WINDOW:300000,active:true,activeExit:{departAt:1,line:'25A'},exitTime:{format:()=> '20:15'},registration:Promise.resolve({active:true,showNotification:async(...args)=>notifications.push(args)}),selected:'114071',URL,document:{baseURI:'https://kaanusta.dev/otobus/'},$:()=>status};
+ const notifications=[],status={};const sandbox={alertEnabled:false,alertSent:false,Notification:{permission:'granted'},NOTIFY_WINDOW:300000,active:true,activeExit:{departAt:1,line:'25A'},exitTime:{format:()=> '20:15'},atClock:()=>'20.15’te',registration:Promise.resolve({active:true,showNotification:async(...args)=>notifications.push(args)}),selected:'114071',URL,document:{baseURI:'https://kaanusta.dev/otobus/'},$:()=>status};
  runInNewContext(code,sandbox);await sandbox.maybeNotify(200000);assert.equal(notifications.length,0);sandbox.alertEnabled=true;await sandbox.maybeNotify(300001);assert.equal(notifications.length,0);await sandbox.maybeNotify(300000);await sandbox.maybeNotify(100000);assert.equal(notifications.length,1);assert.match(notifications[0][1].body,/25A/);assert.equal(notifications[0][1].data.stop,'114071');
 });
 test('departure subtracts walking time only, with no extra buffer',async()=>{
@@ -35,17 +35,18 @@ test('walking preference survives page reload and can be cleared',async()=>{
  const helpers=html.slice(html.indexOf('function getPref('),html.indexOf('const walk='));
  const first={localStorage};runInNewContext(helpers,first);assert(first.savePref('7'));
  const reload={localStorage};runInNewContext(helpers,reload);assert.equal(reload.getPref(),'7');assert(reload.savePref(''));assert.equal(first.getPref(),'');
- assert.match(html,/>Sarıyer M\.<\/button>/);assert.match(html,/Tarabya Diyanet Gençlik Merkezi<\/span>/);
+ assert.match(html,/>Sarıyer M\.<\/button>/);assert.match(html,/<footer>[\s\S]*Tarabya Diyanet Gençlik Merkezi<\/span>/);assert.match(html,/<h1 class="brand">Huzur Mahallesi<\/h1>/);
 });
 test('theme toggle persists light and dark independently from the walking preference',async()=>{
  const {runInNewContext}=await import('node:vm');
  const html=await (await app.fetch(new Request('https://service.test/'))).text();
  const boot=html.match(/<script id="themeBoot">([\s\S]*?)<\/script>/)[1];
- const ui=html.slice(html.indexOf('const themeToggle='),html.indexOf('const PUBLIC_APP='));
- const data=new Map([['huzur-walk','7']]);const localStorage={getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value)};
- const create=()=>{const attrs={},label={},meta={};const button={setAttribute:(k,v)=>attrs[k]=v,querySelector:()=>label};const document={documentElement:{dataset:{}},querySelector:selector=>selector==='#themeToggle'?button:meta};return {document,attrs,button,meta,localStorage}};
- const first=create();runInNewContext(boot+'\n'+ui,first);assert.equal(first.document.documentElement.dataset.theme,'light');first.button.onclick();assert.equal(data.get('huzur-theme'),'dark');
- const reload=create();runInNewContext(boot+'\n'+ui,reload);assert.equal(reload.attrs['aria-pressed'],'true');assert.equal(reload.meta.content,'#101916');reload.button.onclick();assert.equal(data.get('huzur-theme'),'light');assert.equal(data.get('huzur-walk'),'7');
+ const ui=html.slice(html.indexOf('const themeToggle='),html.indexOf('const syncBar=')).replace(/^const PUBLIC_APP=.*$/m,'');
+ const data=new Map([['huzur-walk','7']]);const localStorage={getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value)};let systemDark=false;const matchMedia=()=>({matches:systemDark});
+ const create=()=>{const attrs={},label={},meta={};const button={setAttribute:(k,v)=>attrs[k]=v,querySelector:()=>label};const document={documentElement:{dataset:{}},querySelector:selector=>selector==='#themeToggle'?button:meta};return {document,attrs,button,meta,localStorage,matchMedia}};
+ systemDark=true;const phone=create();runInNewContext(boot,phone);assert.equal(phone.document.documentElement.dataset.theme,'dark','follows the phone when nothing is saved');assert.equal(phone.meta.content,'#000000');systemDark=false;
+ const first=create();runInNewContext(boot+'\n'+ui,first);assert.equal(first.document.documentElement.dataset.theme,'light');first.button.onclick({target:{closest:()=>({dataset:{mode:'dark'}})}});assert.equal(data.get('huzur-theme'),'dark');
+ systemDark=false;const reload=create();runInNewContext(boot+'\n'+ui,reload);assert.equal(reload.attrs['aria-pressed'],'true','a saved choice beats the phone setting');assert.equal(reload.meta.content,'#000000');reload.button.onclick({target:{closest:()=>({dataset:{mode:'light'}})}});assert.equal(data.get('huzur-theme'),'light');assert.doesNotMatch(html,/#101916|#f4f7f5/);assert.equal(data.get('huzur-walk'),'7');
 });
 test('API allows the portfolio origin and does not allow unrelated origins',async()=>{
  const request=(origin,method='GET')=>new Request('https://service.test/api?durak=bad',{method,headers:{Origin:origin}});
@@ -94,4 +95,20 @@ test('measured travel times replace İETT minutes only for matching, fresh rows,
  sandbox.plan={'25A':{H:['23:00'],C:[],P:[]},'25Y':{H:['23:50'],C:[],P:[]}};
  assert.deepEqual(plain(sandbox.plannedFor('114072',now,[],sandbox.rideTimes(learned)).map(x=>[x.line,x.minutes])),[['25A',11],['25Y',59]]);
  assert.match(html,/LEARN_URL='https:\/\/huzur-otobus-olcum\.kaanekimoz\.workers\.dev\/tahmin'/);
+});
+test('status shows how fresh the data is',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const html=await (await app.fetch(new Request('https://service.test/'))).text();
+ const sandbox={Date};runInNewContext(html.slice(html.indexOf('function since('),html.indexOf('function showStatus(')),sandbox);
+ const now=Date.now();
+ assert.equal(sandbox.since(now-5000),'Az önce');assert.equal(sandbox.since(now-40000),'40 sn önce');assert.equal(sandbox.since(now-130000),'2 dk önce');
+ assert.match(html,/Date\.now\(\)-current\.receivedAt<120000\)\{current\.offline=true\}/,'keeps the last data for two minutes when offline');
+ assert.match(html,/if\(next\.departAt!==lastDepart\)\{lastDepart=next\.departAt;alertSent=false\}/,'a new bus gets its own reminder');
+});
+test('exit times take the Turkish suffix the clock is read with',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const html=await (await app.fetch(new Request('https://service.test/'))).text();
+ const sandbox={Intl};runInNewContext("var exitTime=new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});"+html.slice(html.indexOf('function atClock('),html.indexOf('// Minutes since the data arrived')),sandbox);
+ const at=hm=>Date.parse('2026-12-04T'+hm+':00+03:00');
+ assert.deepEqual(['02:01','03:03','10:40','08:06','09:00','00:00','13:30','07:20'].map(x=>sandbox.atClock(at(x))),['02.01’de','03.03’te','10.40’ta','08.06’da','09.00’da','00.00’da','13.30’da','07.20’de']);
 });
