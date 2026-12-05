@@ -5,7 +5,7 @@ import Mark from '@components/Mark.astro';
 import BrandIcon from '@components/BrandIcon.astro';
 import portraitBg from '@/assets/portrait-bg.jpg';
 import portraitMe from '@/assets/portrait-me.webp';
-import pmIcon from '@/assets/projects/patimania/icon.png';
+import mcCover from '@/assets/projects/mini-crowns/cover-square.webp';
 import { copy, pick, QA } from '@lib/home';
 import { localizedPath, type Lang } from '@lib/i18n';
 
@@ -53,10 +53,16 @@ const stack = [
 
     <aside class="side">
       <p class="label">{pick(c.now, lang)}</p>
-      <a class="now" href={localizedPath('/projects/patimania', lang)} data-project-modal>
-        <Image src={pmIcon} alt="" width={44} height={44} />
-        <span><b>Patimania</b><small>{pick(c.nowDesc, lang)}</small><em>{pick(c.nowLink, lang)} →</em></span>
-      </a>
+      <div class="now">
+        <a class="now-row" href={localizedPath('/projects/mini-crowns', lang)} data-project-modal>
+          <Image src={mcCover} alt="" width={88} height={88} />
+          <span><b>Mini Crowns</b><small>{pick(c.nowGame, lang)}</small><em>{pick(c.nowLink, lang)} →</em></span>
+        </a>
+        <div class="now-row private">
+          <span class="lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+          <span><b>{pick(c.nowFreelance, lang)}</b><small>{pick(c.nowPrivate, lang)}</small></span>
+        </div>
+      </div>
       <p class="label">{pick(c.stack, lang)}</p>
       <ul class="stack">
         {stack.map((t) => <li><span class="ic"><BrandIcon name={t.icon} size={16} /></span>{t.name}</li>)}
@@ -187,26 +193,43 @@ const stack = [
     color: rgb(var(--accent-1));
   }
   .now {
-    display: flex;
-    gap: 14px;
-    align-items: center;
-    padding: 14px;
+    display: grid;
     margin-bottom: 18px;
     border-radius: 14px;
     border: 1px solid rgb(var(--border));
     background: rgb(var(--bg-elev) / 0.85);
     backdrop-filter: blur(6px);
-    transition: border-color 0.2s;
+    overflow: hidden;
   }
-  .now:hover {
-    border-color: rgb(var(--accent-1) / 0.6);
+  .now-row {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 14px;
+    transition: background-color 0.2s;
   }
-  .now :global(img) {
+  .now-row + .now-row {
+    border-top: 1px solid rgb(var(--border));
+  }
+  a.now-row:hover {
+    background: rgb(var(--accent-1) / 0.08);
+  }
+  .now :global(img),
+  .now .lock {
+    flex: none;
     width: 44px;
     height: 44px;
     border-radius: 12px;
+    object-fit: cover;
   }
-  .now span {
+  .now .lock {
+    display: grid;
+    place-items: center;
+    color: rgb(var(--text-300));
+    background: rgb(var(--text-100) / 0.06);
+    border: 1px solid rgb(var(--border));
+  }
+  .now-row > span:last-child {
     display: grid;
     gap: 2px;
   }
