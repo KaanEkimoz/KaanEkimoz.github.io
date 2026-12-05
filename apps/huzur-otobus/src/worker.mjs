@@ -1,4 +1,4 @@
-const PAGE=__PAGE__, SW=__SW__, ICON_PNG=__ICON_PNG__;
+const PAGE=__PAGE__, SW=__SW__, ICON_PNG=__ICON_PNG__, ICON_512=__ICON_512__;
 const lines=['25A','25Y'];
 const stops=['114071','114072'];
 const directions={"114071":{"25A":"G","25Y":"D"},"114072":{"25A":"D","25Y":"G"}};
@@ -57,6 +57,7 @@ export default {async fetch(req){
  if(u.pathname==='/')return wrap(PAGE,'text/html; charset=utf-8');
  if(u.pathname==='/sw.js')return wrap(SW,'text/javascript; charset=utf-8');
  if(u.pathname==='/ikon.png')return wrap(Uint8Array.from(atob(ICON_PNG),c=>c.charCodeAt(0)),'image/png');
+ if(u.pathname==='/ikon-512.png')return wrap(Uint8Array.from(atob(ICON_512),c=>c.charCodeAt(0)),'image/png');
  if(u.pathname==='/ikon.svg')return wrap(icon,'image/svg+xml');
  if(u.pathname==='/manifest.webmanifest')return wrap(MANIFEST,'application/manifest+json');
  if(u.pathname!=='/api')return new Response('Bulunamadı',{status:404});

@@ -35,6 +35,19 @@ h1,h2{margin:0}
 .top{position:sticky;top:0;z-index:1000;background:var(--bar);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-bottom:.5px solid var(--sep);padding-top:env(safe-area-inset-top)}
 .top-inner{max-width:1040px;margin:auto;height:44px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{min-width:0;margin:0;font-size:1.0625rem;font-weight:600;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-actions{display:flex;align-items:center;gap:14px;flex:none;margin-left:auto}
+/* Phones: while "Ana ekrana ekle" is offered there is no room for the title too. */
+@media(max-width:519px){.top:has(#install:not([hidden])) .brand{display:none}.top-actions{gap:12px}.theme-toggle{min-width:100px}.theme-toggle span:not(.sr){padding:0 8px}}
+#install[hidden]{display:none}
+@media(max-width:359px){.top-inner{padding:0 12px}.top-actions{gap:10px}.top .text-btn{font-size:.9375rem}.theme-toggle{min-width:88px}.theme-toggle span:not(.sr){padding:0 6px}}
+/* Install steps */
+.sheet{border:0;padding:20px 20px calc(14px + env(safe-area-inset-bottom));width:min(100%,420px);max-width:100%;margin:auto auto 0;border-radius:14px 14px 0 0;background:var(--card);color:var(--label)}
+.sheet::backdrop{background:rgba(0,0,0,.35)}
+.sheet h2{font-size:1.25rem;font-weight:700;letter-spacing:-.02em}
+.sheet ol{margin:12px 0 4px;padding-left:22px;font-size:1.0625rem;line-height:1.45}
+.sheet li+li{margin-top:8px}
+.sheet .text-btn{display:block;width:100%;font-weight:600}
+@media(min-width:600px){.sheet{margin:auto;border-radius:14px}}
 
 /* Theme switch: Açık on the left, Koyu on the right */
 .seg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:2px;border-radius:9px;background:var(--fill)}
@@ -47,6 +60,7 @@ h1,h2{margin:0}
 
 /* Content */
 main{max-width:1040px;margin:auto;padding:12px 16px 32px}
+.dir-label{padding:0 4px 6px;font-size:.8125rem;font-weight:600;color:var(--secondary)}
 .direction{display:grid;grid-template-columns:1fr 1fr;padding:2px;border-radius:9px;background:var(--fill);position:relative;margin-bottom:16px}
 .direction::before{content:'';position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:7px;background:var(--thumb);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04);transition:transform .3s cubic-bezier(.3,.9,.3,1)}
 .direction:has(button:nth-child(2)[aria-pressed=true])::before{transform:translateX(100%)}
@@ -134,21 +148,21 @@ main{max-width:1040px;margin:auto;padding:12px 16px 32px}
 @media(min-width:900px){.map{height:clamp(320px,56vh,560px)}.map.big{height:clamp(320px,56vh,560px)}#grow{display:none}}
 
 footer{margin:26px 4px 0;color:var(--secondary);font-size:.75rem;line-height:1.5}
-.foot-theme{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;font-size:.9375rem}
 footer a{color:var(--secondary);text-decoration:underline;text-underline-offset:2px}
 
 @media(prefers-reduced-motion:reduce){*,::before{transition:none!important}}
 @media(prefers-reduced-transparency:reduce){.top{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}}
-</style></head><body><header class="top"><div class="top-inner"><h1 class="brand">Huzur Mahallesi</h1><button class="text-btn" id="share" type="button">Paylaş</button></div></header>
+</style></head><body><header class="top"><div class="top-inner"><h1 class="brand">Huzur Mahallesi</h1><div class="top-actions"><button class="text-btn" id="install" type="button" hidden>Ana ekrana ekle</button><button class="seg theme-toggle" id="themeToggle" type="button" aria-label="Tema: açık veya koyu" aria-pressed="false" title="Tema"><span data-mode="light">Açık</span><span data-mode="dark">Koyu</span><span class="theme-label sr" aria-hidden="true">Koyu</span></button><button class="text-btn" id="share" type="button">Paylaş</button></div></div></header>
+<dialog id="installHelp" class="sheet" aria-labelledby="installTitle"><h2 id="installTitle">Ana ekrana ekle</h2><ol id="installSteps"></ol><button class="text-btn" id="installDone" type="button">Tamam</button></dialog>
 <main>
-<h2 id="exitTitle" class="sr">Yön Seç</h2>
-<div class="direction" role="group" aria-label="Durak yönü"><button type="button" data-stop="114071" aria-pressed="true">Hacıosman</button><button type="button" data-stop="114072" aria-pressed="false">Sarıyer M.</button></div>
+<h2 id="dirTitle" class="dir-label">Yön</h2>
+<div class="direction" role="group" aria-labelledby="dirTitle"><button type="button" data-stop="114071" aria-pressed="true">Hacıosman</button><button type="button" data-stop="114072" aria-pressed="false">Sarıyer M.</button></div>
 <div class="layout"><div class="stack">
 <section class="group exit" aria-label="Çıkış saati"><div class="card"><div class="exit-card"><div id="tip" class="result" role="status"></div><div class="exit-meta" id="exitMeta"><span id="exitNote"></span><span class="change"><span id="changeText" aria-hidden="true">Değiştir</span><select id="walk" aria-label="Durağa yürüyüş süresi"></select></span></div></div><button id="notify" class="notify-row" type="button" aria-pressed="false"><span>Çıkışa 5 dk kala haber ver</span><span class="state">Kapalı</span></button></div><p id="notifyStatus" class="meta privacy" role="status">Bildirim yalnızca uygulama açıkken gelir.</p></section>
 <section class="group" aria-labelledby="arrivalTitle"><div class="group-head"><h2 id="arrivalTitle">Otobüsler</h2><span class="head-right"><span id="status" class="meta" role="status"></span><button class="text-btn" id="refresh" type="button" aria-label="Veriyi yenile">Yenile</button></span></div><div class="card"><div id="arrivals" class="arrivals"></div><div class="station-links"><a id="official" href="https://iett.istanbul/StationDetail?dkod=114071" target="_blank" rel="noopener">İETT durak sayfası</a></div></div></section>
 </div>
 <section class="group map-panel" aria-labelledby="mapTitle"><div class="group-head"><h2 id="mapTitle">Harita</h2><span class="head-right"><button class="text-btn" id="fit" type="button">Araçları göster</button><button class="text-btn" id="grow" type="button" aria-pressed="false">Büyüt</button></span></div><div class="card"><div id="map" class="map" aria-label="Durak ve otobüs haritası"></div><div class="map-key"><span class="k"><i class="a"></i>25A</span><span class="k"><i class="y"></i>25Y</span></div></div><p class="meta" id="mapStatus" role="status"></p></section></div>
-<footer><div class="foot-theme"><span>Tema</span><button class="seg theme-toggle" id="themeToggle" type="button" aria-label="Tema: açık veya koyu" aria-pressed="false" title="Tema"><span data-mode="light">Açık</span><span data-mode="dark">Koyu</span><span class="theme-label sr" aria-hidden="true">Koyu</span></button></div><p><span>Tarabya Diyanet Gençlik Merkezi</span> için. Varışlar: <a href="https://iett.istanbul/StationDetail?dkod=114071">İETT</a>. Konumlar: <a href="https://iettapi.pcislocked.net/docs">iett-middle</a>. Güzergâh çizgileri: İETT. Resmî İETT uygulaması değildir.</p></footer>
+<footer><p><span>Tarabya Diyanet Gençlik Merkezi</span> için. Varışlar: <a href="https://iett.istanbul/StationDetail?dkod=114071">İETT</a>. Konumlar: <a href="https://iettapi.pcislocked.net/docs">iett-middle</a>. Güzergâh çizgileri: İETT. Resmî İETT uygulaması değildir.</p></footer>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
 <script>
@@ -332,7 +346,7 @@ const notifySaved=()=>{try{return localStorage.getItem('huzur-notify')==='1'}cat
 const saveNotify=on=>{try{on?localStorage.setItem('huzur-notify','1'):localStorage.removeItem('huzur-notify')}catch{}};
 function showNotify(){$('#notify').setAttribute('aria-pressed',String(alertEnabled));$('#notify .state').textContent=alertEnabled?'Açık':'Kapalı'}
 const canNotify='Notification' in window && 'serviceWorker' in navigator;
-const registration=canNotify?navigator.serviceWorker.register('./sw.js').catch(()=>null):Promise.resolve(null);
+const registration='serviceWorker' in navigator?navigator.serviceWorker.register('./sw.js').catch(()=>null):Promise.resolve(null);
 async function maybeNotify(delta){
  if(!alertEnabled||alertSent||Notification.permission!=='granted'||delta>NOTIFY_WINDOW||delta< -30000)return;
  const plan=activeExit;
@@ -364,6 +378,23 @@ if(canNotify&&notifySaved()&&Notification.permission==='granted'){alertEnabled=t
 setInterval(()=>{if(!document.hidden||alertEnabled)updateCountdown();if(!document.hidden)showStatus()},1000);
 async function refresh(){clearTimeout(timer);const started=Date.now(),id=++activeRequest;if(!current)$('#status').textContent='Kontrol ediliyor…';const learning=fetch(LEARN_URL+'?durak='+selected,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout?.(6000)}).then(r=>r.ok?r.json():null).catch(()=>null);try{const r=await fetch(API_URL+'?durak='+selected,{cache:'no-store',credentials:'omit'});if(!r.ok)throw Error();const result=await r.json();if(id!==activeRequest)return;current={...result,receivedAt:Date.now(),learned:current?.learned};render();learning.then(l=>{if(id!==activeRequest||!l||!current)return;current.learned=l;render()})}catch{if(id!==activeRequest)return;if(current?.receivedAt&&Date.now()-current.receivedAt<120000){current.offline=true}else current={arrivals:null,buses:null,checkedAt:Date.now()};render()}finally{if(id===activeRequest&&(!document.hidden||alertEnabled))timer=setTimeout(refresh,Math.max(0,POLL_MS-(Date.now()-started)))}}
 for(const b of document.querySelectorAll('[data-stop]'))b.onclick=()=>{if(selected===b.dataset.stop)return;selected=b.dataset.stop;current=null;activeExit=null;autoFit=true;$('#status').textContent='';tip();$('#arrivals').replaceChildren();$('#mapStatus').textContent='Konumlar kontrol ediliyor…';const url=new URL(location.href);url.searchParams.set('durak',selected);history.replaceState(null,'',url);direction();refresh()};
+// "Ana ekrana ekle": Chrome and Android browsers offer their own install prompt; iPhone has none, so the steps are shown instead.
+let installPrompt=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), isAndroid=/Android/i.test(navigator.userAgent);
+function showInstall(){$('#install').hidden=standalone()||!(installPrompt||isIOS||isAndroid)}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;showInstall()});
+addEventListener('appinstalled',()=>{installPrompt=null;$('#install').hidden=true});
+showInstall();
+function installSteps(){return isIOS?['Safari’de alttaki Paylaş düğmesine dokun (yukarı oklu kare). Chrome’da bu düğme adres çubuğunun sağındadır.','Listeyi kaydırıp “Ana Ekrana Ekle”yi seç.','Sağ üstteki “Ekle”ye dokun.']:['Tarayıcının menüsünü aç (sağ üstte ⋮).','“Ana ekrana ekle” ya da “Uygulamayı yükle”yi seç.','“Ekle” ya da “Yükle” ile onayla.']}
+$('#install').onclick=async()=>{
+ if(installPrompt){const p=installPrompt;installPrompt=null;try{p.prompt();await p.userChoice}catch{}showInstall();return}
+ const help=$('#installHelp');$('#installSteps').replaceChildren(...installSteps().map(t=>{const li=document.createElement('li');li.textContent=t;return li}));
+ if(help.showModal)help.showModal();else help.setAttribute('open','');
+};
+$('#installDone').onclick=()=>$('#installHelp').close?.();
+// A tap outside the sheet closes it; Escape is handled by the browser.
+$('#installHelp').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.currentTarget.close()});
 $('#fit').onclick=fit;$('#grow').onclick=growMap;$('#refresh').onclick=refresh;
 $('#share').onclick=async()=>{const url=new URL(PUBLIC_APP);url.searchParams.set('durak',selected);const data={title:'Tarabya Diyanet Gençlik Merkezi',text:'25A ve 25Y · Huzur Mahallesi',url:url.href};try{if(navigator.share){await navigator.share(data);return}}catch(e){if(e.name==='AbortError')return} window.open('https://wa.me/?text='+encodeURIComponent(data.text+' '+data.url),'_blank','noopener')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!alertEnabled)clearTimeout(timer)}else refresh()});initMap();direction();tip();refresh();loadPlan();
