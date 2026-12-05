@@ -96,9 +96,6 @@ main{max-width:1040px;margin:auto;padding:12px 16px 32px}
 .row span:nth-child(2) small{display:block;font-size:.8125rem;color:var(--secondary)}
 .plan-note{position:relative;padding:10px 16px 12px;color:var(--secondary);font-size:.8125rem;line-height:1.35}
 .plan-note::before{content:'';position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
-.station-links{padding:0}
-.station-links a{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 16px;border-top:.5px solid var(--sep);font-size:1.0625rem}
-.station-links a::after{content:'›';color:var(--tertiary);font-size:1.4rem;line-height:1}
 
 /* Exit time */
 .exit-card{padding:14px 16px 4px}
@@ -159,7 +156,7 @@ footer a{color:var(--secondary);text-decoration:underline;text-underline-offset:
 <div class="direction" role="group" aria-labelledby="dirTitle"><button type="button" data-stop="114071" aria-pressed="true">Hacıosman</button><button type="button" data-stop="114072" aria-pressed="false">Sarıyer M.</button></div>
 <div class="layout"><div class="stack">
 <section class="group exit" aria-label="Çıkış saati"><div class="card"><div class="exit-card"><div id="tip" class="result" role="status"></div><div class="exit-meta" id="exitMeta"><span id="exitNote"></span><span class="change"><span id="changeText" aria-hidden="true">Değiştir</span><select id="walk" aria-label="Durağa yürüyüş süresi"></select></span></div></div><button id="notify" class="notify-row" type="button" aria-pressed="false"><span>Çıkışa 5 dk kala haber ver</span><span class="state">Kapalı</span></button></div><p id="notifyStatus" class="meta privacy" role="status">Bildirim yalnızca uygulama açıkken gelir.</p></section>
-<section class="group" aria-labelledby="arrivalTitle"><div class="group-head"><h2 id="arrivalTitle">Otobüsler</h2><span class="head-right"><span id="status" class="meta" role="status"></span><button class="text-btn" id="refresh" type="button" aria-label="Veriyi yenile">Yenile</button></span></div><div class="card"><div id="arrivals" class="arrivals"></div><div class="station-links"><a id="official" href="https://iett.istanbul/StationDetail?dkod=114071" target="_blank" rel="noopener">İETT durak sayfası</a></div></div></section>
+<section class="group" aria-labelledby="arrivalTitle"><div class="group-head"><h2 id="arrivalTitle">Otobüsler</h2><span class="head-right"><span id="status" class="meta" role="status"></span><button class="text-btn" id="refresh" type="button" aria-label="Veriyi yenile">Yenile</button></span></div><div class="card"><div id="arrivals" class="arrivals"></div></div></section>
 </div>
 <section class="group map-panel" aria-labelledby="mapTitle"><div class="group-head"><h2 id="mapTitle">Harita</h2><span class="head-right"><button class="text-btn" id="fit" type="button">Araçları göster</button><button class="text-btn" id="grow" type="button" aria-pressed="false">Büyüt</button></span></div><div class="card"><div id="map" class="map" aria-label="Durak ve otobüs haritası"></div><div class="map-key"><span class="k"><i class="a"></i>25A</span><span class="k"><i class="y"></i>25Y</span></div></div><p class="meta" id="mapStatus" role="status"></p></section></div>
 <footer><p><span>Tarabya Diyanet Gençlik Merkezi</span> için. Varışlar: <a href="https://iett.istanbul/StationDetail?dkod=114071">İETT</a>. Konumlar: <a href="https://iettapi.pcislocked.net/docs">iett-middle</a>. Güzergâh çizgileri: İETT. Resmî İETT uygulaması değildir.</p></footer>
@@ -209,7 +206,8 @@ const phoneMap=()=>!matchMedia('(min-width:900px)').matches;
 function growMap(){const big=!$('#map').classList.contains('big');$('#map').classList.toggle('big',big);$('#grow').textContent=big?'Küçült':'Büyüt';$('#grow').setAttribute('aria-pressed',String(big));if(map){big||!phoneMap()?map.dragging.enable():map.dragging.disable();setTimeout(()=>{map.invalidateSize();fit()},260)}}
 function initMap(){
  if(!window.L){$('#map').textContent='Harita kütüphanesi yüklenemedi.';return}
- map=L.map('map',{scrollWheelZoom:false,dragging:!phoneMap(),minZoom:10,maxZoom:18,zoomControl:true}).setView(stops[selected],15);
+ map=L.map('map',{scrollWheelZoom:false,dragging:!phoneMap(),minZoom:10,maxZoom:18,zoomControl:true,renderer:routeRenderer=L.svg()}).setView(stops[selected],15);
+ map.on('zoom resize',drawWholeRoute);drawWholeRoute();
  map.attributionControl.addAttribution('Güzergâh ve duraklar: <a href="https://iett.istanbul/RouteDetail?hkod=25A">İETT</a>');
  routeLayer=L.layerGroup().addTo(map);
  for(const [lat,lon,name,metro] of labels){
@@ -219,7 +217,14 @@ function initMap(){
  layers=L.layerGroup().addTo(map);
  stopMarker=L.marker(stops[selected],{title:'Huzur Mahallesi',alt:'Huzur Mahallesi',zIndexOffset:100,icon:L.divIcon({className:'map-icon',iconSize:[26,26],iconAnchor:[12,13],html:'<span class="pin stop">●</span>'})}).addTo(map).bindTooltip('Huzur Mahallesi',{className:'transit-label',permanent:true,direction:'bottom',offset:[0,10]});
 }
-function direction(){document.querySelectorAll('[data-stop]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stop===selected)));$('#official').href='https://iett.istanbul/StationDetail?dkod='+selected;if(map){stopMarker.setLatLng(stops[selected]);layers.clearLayers();routeLayer.clearLayers();for(const [line,geometry] of Object.entries(routeGeometry[selected]))L.polyline(geometry,{className:line==='25A'?'route-a':'route-y',opacity:.8,weight:3.2,interactive:false}).addTo(routeLayer);map.setView(stops[selected],15)}}
+function direction(){document.querySelectorAll('[data-stop]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stop===selected)));if(map){stopMarker.setLatLng(stops[selected]);layers.clearLayers();routeLayer.clearLayers();for(const [line,geometry] of Object.entries(routeGeometry[selected]))L.polyline(geometry,{className:line==='25A'?'route-a':'route-y',opacity:.8,weight:3.2,interactive:false}).addTo(routeLayer);map.setView(stops[selected],15)}}
+// Leaflet only draws lines inside the visible area (plus 10%), so dragging showed
+// blank edges. Pad the drawing area by the routes' full size at the current zoom,
+// so wherever the view is moved along them the whole line is already drawn;
+// capped so the SVG stays under ~8000 px a side.
+let routeRenderer;
+function routePadding(routeSize,size){return Math.min(Math.max(routeSize.x/size.x,routeSize.y/size.y)+.1,Math.max(.1,(8000/Math.max(size.x,size.y)-1)/2))}
+function drawWholeRoute(){if(!map||!routeRenderer)return;const pts=Object.values(routeGeometry).flatMap(r=>Object.values(r).flat(2));const z=map.getZoom(),all=L.bounds(pts.map(p=>map.project(p,z)));routeRenderer.options.padding=routePadding(all.getSize(),map.getSize())}
 function fit(){if(map)map.fitBounds([stops[selected],...(current?.buses||[]).map(b=>[b.lat,b.lon])],{padding:[30,36],maxZoom:15});}
 function tag(line){const s=document.createElement('span');s.className='chip'+(line==='25Y'?' y':'');s.textContent=line;return s}
 // Planned departures. On the Sarıyer side every 25A and 25Y starts at Hacıosman Metro,
@@ -291,7 +296,7 @@ for(const r of rows){
  row.append(tag(r.line),name,time);a.append(row);
 }
 if(planned.length){const p=document.createElement('p');p.className='plan-note';p.textContent='≈ henüz kalkmadı, tarifeden hesaplandı.';a.append(p)}
-if(!a.children.length){const p=document.createElement('p');p.className='empty';p.textContent=current.arrivals===null&&!planned.length?'İETT varış verisi şu anda alınamadı. Resmî sayfayı deneyebilirsin.':'Bu yönde şu anda 25A veya 25Y tahmini görünmüyor.';a.append(p)}
+if(!a.children.length){const p=document.createElement('p');p.className='empty';p.textContent=current.arrivals===null&&!planned.length?'Şu anda varış bilgisi yok.':'Bu yönde şu anda 25A veya 25Y tahmini görünmüyor.';a.append(p)}
 showStatus();
 if(map){layers.clearLayers();for(const b of current.buses??[]){const m=L.marker([b.lat,b.lon],{icon:L.divIcon({className:'map-icon',html:'<span class="pin '+(b.line==='25Y'?'y':'')+'">'+busIcon+b.line+'</span>',iconAnchor:[17,14]})});const label=document.createElement('span');label.textContent=b.line+' · son konum '+new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit'}).format(new Date(b.seen));m.bindTooltip(label).addTo(layers)}if(autoFit&&current.buses?.length){fit();autoFit=false}}
 $('#mapStatus').textContent=current.buses===null?'Konum verisi alınamadı.':current.buses.length?current.buses.length+' araç · '+(selected==='114071'?'Hacıosman':'Sarıyer M.')+' yönü.'+(current.missingLines?.length?' Konumu alınamayan hat: '+current.missingLines.join(', ')+'.':''):'Seçili yönde gösterilebilir güncel konum yok.'+(current.missingLines?.length?' Konumu alınamayan hat: '+current.missingLines.join(', ')+'.':'');
