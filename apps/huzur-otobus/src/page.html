@@ -1,11 +1,11 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f4f7f5"><script id="themeBoot">try{if(localStorage.getItem("huzur-theme")==="dark"){document.documentElement.dataset.theme="dark";document.querySelector('meta[name="theme-color"]').content="#101916";}}catch{}</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="description" content="Huzur Mahallesi durağında 25A ve 25Y için otobüs konumları ve tahmini varışlar."><title>Tarabya Diyanet Gençlik Merkezi · Otobüs Takibi</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./ikon.svg"><link rel="apple-touch-icon" href="./ikon.png"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous">
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f2f2f7"><script id="themeBoot">try{var t=localStorage.getItem("huzur-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(t==="dark"){document.documentElement.dataset.theme="dark";document.querySelector('meta[name="theme-color"]').content="#000000";}}catch{}</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="description" content="Huzur Mahallesi durağında 25A ve 25Y için otobüs konumları ve tahmini varışlar."><title>Tarabya Diyanet Gençlik Merkezi · Otobüs Takibi</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./ikon.svg"><link rel="apple-touch-icon" href="./ikon.png"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous">
 <style>
 /* Huzur Otobüs. Plain iOS look: system greys, hairlines, one accent, text buttons. */
 :root{
  color-scheme:light;
  --bg:#f2f2f7;--card:#fff;--fill:rgba(118,118,128,.12);--thumb:#fff;
  --label:#000;--secondary:rgba(60,60,67,.6);--tertiary:rgba(60,60,67,.3);--sep:rgba(60,60,67,.18);
- --accent:#007aff;--on-accent:#fff;
+ --accent:#007aff;--on-accent:#fff;--red:#ff3b30;
  --a:#ff9500;--y:#5856d6;--line-text:#fff;
  --bar:rgba(242,242,247,.8);--map:#e5e5ea;--map-line:rgba(0,0,0,.05);
  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
@@ -15,7 +15,7 @@ html[data-theme=dark]{
  color-scheme:dark;
  --bg:#000;--card:#1c1c1e;--fill:rgba(118,118,128,.24);--thumb:#636366;
  --label:#fff;--secondary:rgba(235,235,245,.6);--tertiary:rgba(235,235,245,.3);--sep:rgba(84,84,88,.6);
- --accent:#0a84ff;--on-accent:#fff;
+ --accent:#0a84ff;--on-accent:#fff;--red:#ff453a;
  --a:#ff9f0a;--y:#5e5ce6;
  --bar:rgba(0,0,0,.75);--map:#1c1c1e;--map-line:rgba(255,255,255,.05)
 }
@@ -33,9 +33,8 @@ h1,h2{margin:0}
 
 /* Bar */
 .top{position:sticky;top:0;z-index:1000;background:var(--bar);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-bottom:.5px solid var(--sep);padding-top:env(safe-area-inset-top)}
-.top-inner{max-width:1040px;margin:auto;height:52px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand{min-width:0;font-size:.9375rem;font-weight:600;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.top-actions{display:flex;align-items:center;gap:14px;flex:none}
+.top-inner{max-width:1040px;margin:auto;height:44px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{min-width:0;margin:0;font-size:1.0625rem;font-weight:600;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Theme switch: Açık on the left, Koyu on the right */
 .seg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:2px;border-radius:9px;background:var(--fill)}
@@ -47,25 +46,24 @@ h1,h2{margin:0}
 .theme-toggle .on{font-weight:600}
 
 /* Content */
-main{max-width:1040px;margin:auto;padding:20px 16px 32px}
-.hero{padding:4px 4px 18px}
-h1{font-size:2.125rem;line-height:1.1;letter-spacing:-.025em;font-weight:700}
-.lede{margin-top:4px;color:var(--secondary);font-size:.9375rem}
-.direction{display:grid;grid-template-columns:1fr 1fr;padding:2px;border-radius:9px;background:var(--fill);position:relative;margin-bottom:22px}
+main{max-width:1040px;margin:auto;padding:12px 16px 32px}
+.direction{display:grid;grid-template-columns:1fr 1fr;padding:2px;border-radius:9px;background:var(--fill);position:relative;margin-bottom:16px}
 .direction::before{content:'';position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:7px;background:var(--thumb);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04);transition:transform .3s cubic-bezier(.3,.9,.3,1)}
 .direction:has(button:nth-child(2)[aria-pressed=true])::before{transform:translateX(100%)}
 .direction button{position:relative;z-index:1;min-height:34px;font-size:.875rem;font-weight:500;color:var(--label)}
 .direction button[aria-pressed=true]{font-weight:600}
 
-.layout{display:grid;gap:22px;align-items:start}
-.stack{display:grid;gap:22px;min-width:0}
-@media(min-width:900px){.direction{max-width:400px}.layout{grid-template-columns:minmax(0,400px) minmax(0,1fr)}.map-panel{position:sticky;top:72px}}
+.layout{display:grid;gap:16px;align-items:start}
+.stack{display:grid;gap:16px;min-width:0}
+@media(min-width:900px){.direction{max-width:400px}.layout{grid-template-columns:minmax(0,400px) minmax(0,1fr)}.map-panel{position:sticky;top:60px}}
 
 /* Grouped sections */
 .group{min-width:0}
 .group-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 4px 6px}
-.group-head h2{font-size:1.25rem;font-weight:700;letter-spacing:-.02em}
+.group-head h2{font-size:.8125rem;font-weight:600;color:var(--secondary)}
 .group-head .text-btn{min-height:32px;font-size:.9375rem}
+.head-right{display:flex;align-items:baseline;gap:10px;min-width:0}
+.head-right .meta{white-space:nowrap}
 .card{background:var(--card);border-radius:12px;overflow:hidden}
 .foot{padding:7px 4px 0;color:var(--secondary);font-size:.8125rem;line-height:1.4}
 .meta{color:var(--secondary);font-size:.8125rem}
@@ -79,6 +77,8 @@ h1{font-size:2.125rem;line-height:1.1;letter-spacing:-.025em;font-weight:700}
 .row strong{font-size:1.25rem;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .empty{padding:16px;color:var(--secondary);font-size:.9375rem}
 .row.plan strong{color:var(--secondary);font-weight:500}
+.row.plan .chip{opacity:.55}
+.row.miss{opacity:.45}
 .row span:nth-child(2) small{display:block;font-size:.8125rem;color:var(--secondary)}
 .plan-note{position:relative;padding:10px 16px 12px;color:var(--secondary);font-size:.8125rem;line-height:1.35}
 .plan-note::before{content:'';position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
@@ -86,35 +86,30 @@ h1{font-size:2.125rem;line-height:1.1;letter-spacing:-.025em;font-weight:700}
 .station-links a{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 16px;border-top:.5px solid var(--sep);font-size:1.0625rem}
 .station-links a::after{content:'›';color:var(--tertiary);font-size:1.4rem;line-height:1}
 
-/* Departure planner */
-.cell{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 6px 0 16px}
-.cell+.cell,.cell+.go-cell{border-top:.5px solid var(--sep)}
-.cell label{font-size:1.0625rem}
-.picker{position:relative;display:flex;align-items:center}
-.picker select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--secondary);font-size:1.0625rem;min-height:44px;padding:0 26px 0 8px;cursor:pointer;text-align:right}
-.picker::after{content:'›';position:absolute;right:10px;color:var(--tertiary);font-size:1.4rem;line-height:1;pointer-events:none}
-.go-cell{padding:12px 16px 16px}
-.go{display:block;width:100%;min-height:50px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-size:1.0625rem;font-weight:600;transition:opacity .1s}
-.go:active{opacity:.7}
-.result{padding:2px 16px 18px;color:var(--secondary);font-size:.9375rem;line-height:1.4}
+/* Exit time */
+.exit-card{padding:14px 16px 4px}
 .result:empty{display:none}
-.exit-label{display:block;font-size:.9375rem;color:var(--secondary)}
-.exit-clock{display:block;margin:2px 0 4px;font-size:4rem;font-weight:700;line-height:1.02;letter-spacing:-.04em;color:var(--label);font-variant-numeric:tabular-nums}
-.exit-count{display:block;font-size:1.0625rem;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
-.exit-note{display:block;margin-top:6px;font-size:.875rem;color:var(--secondary)}
-.notify{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:6px 16px;border-top:.5px solid var(--sep)}
-.notify p{flex:1;font-size:.875rem;color:var(--secondary)}
-.notify .text-btn{flex:none;font-size:1rem}
-.notify button[aria-pressed=true]{color:var(--secondary)}
+.result{margin-bottom:2px}
+.result.msg{font-size:.9375rem;color:var(--secondary);line-height:1.4;padding:2px 0 6px}
+.exit-label{display:block;font-size:.8125rem;color:var(--secondary)}
+.clock-row{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+.exit-clock{font-size:4rem;font-weight:700;line-height:1.02;letter-spacing:-.04em;color:var(--label);font-variant-numeric:tabular-nums}
+.exit-count{font-size:1.375rem;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.exit-count.soon{color:var(--a)}
+.exit-count.now{color:var(--red)}
+.exit-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:.9375rem;color:var(--secondary)}
+.exit-meta.ask{font-size:1.0625rem;color:var(--label)}
+.change{position:relative;flex:none;display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-size:1.0625rem}
+.change select{position:absolute;inset:0;width:100%;opacity:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
+.notify-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:0 16px;border-top:.5px solid var(--sep);font-size:1.0625rem;text-align:left}
+.notify-row .state{color:var(--secondary)}
+.notify-row[aria-pressed=true] .state{color:var(--accent)}
 .privacy{padding:7px 4px 0}
 
 /* Map */
-.map{height:clamp(320px,56vh,560px);z-index:0;background-color:var(--map);background-image:linear-gradient(var(--map-line) 1px,transparent 1px),linear-gradient(90deg,var(--map-line) 1px,transparent 1px);background-size:24px 24px}
+.map{height:200px;transition:height .25s;z-index:0;background-color:var(--map);background-image:linear-gradient(var(--map-line) 1px,transparent 1px),linear-gradient(90deg,var(--map-line) 1px,transparent 1px);background-size:24px 24px}
 .map-key{display:flex;gap:16px;flex-wrap:wrap;padding:10px 16px;border-top:.5px solid var(--sep);font-size:.8125rem;color:var(--secondary)}
 .map-key .k{display:inline-flex;align-items:center;gap:6px}
-.map-key i{width:8px;height:8px;border-radius:50%;background:var(--label)}
-.map-key i.local{background:var(--tertiary)}
-.map-key i.metro{border-radius:2px;background:var(--y)}
 .map-key i.a{width:14px;height:3px;border-radius:2px;background:var(--a)}
 .map-key i.y{width:14px;height:3px;border-radius:2px;background:var(--y)}
 #mapStatus{padding:7px 4px 0}
@@ -132,25 +127,28 @@ h1{font-size:2.125rem;line-height:1.1;letter-spacing:-.025em;font-weight:700}
 .leaflet-control-zoom a{background:var(--card)!important;color:var(--label)!important;border-color:var(--sep)!important}
 .leaflet-tooltip.transit-label{background:var(--card);border:0;color:var(--label);box-shadow:0 1px 4px rgba(0,0,0,.2);border-radius:6px;font-size:12px;font-weight:500;padding:2px 7px}
 .leaflet-tooltip.transit-label:before{display:none}
-.leaflet-overlay-pane path[stroke="#287f61"]{stroke:var(--a)}
-.leaflet-overlay-pane path[stroke="#7863b9"]{stroke:var(--y)}
+.route-a{stroke:var(--a)}
+.route-y{stroke:var(--y)}
+.map.big{height:70vh}
+#grow{display:inline}
+@media(min-width:900px){.map{height:clamp(320px,56vh,560px)}.map.big{height:clamp(320px,56vh,560px)}#grow{display:none}}
 
 footer{margin:26px 4px 0;color:var(--secondary);font-size:.75rem;line-height:1.5}
+.foot-theme{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;font-size:.9375rem}
 footer a{color:var(--secondary);text-decoration:underline;text-underline-offset:2px}
 
-@media(max-width:420px){.theme-toggle{min-width:100px}.theme-toggle span:not(.sr){padding:0 8px}.brand{font-size:.875rem}}
 @media(prefers-reduced-motion:reduce){*,::before{transition:none!important}}
 @media(prefers-reduced-transparency:reduce){.top{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}}
-</style></head><body><header class="top"><div class="top-inner"><div class="brand"><span>Tarabya Diyanet Gençlik Merkezi</span></div><div class="top-actions"><button class="seg theme-toggle" id="themeToggle" type="button" aria-label="Tema: açık veya koyu" aria-pressed="false" title="Tema"><span data-mode="light">Açık</span><span data-mode="dark">Koyu</span><span class="theme-label sr" aria-hidden="true">Koyu</span></button><button class="text-btn" id="share" type="button">Paylaş</button></div></div></header>
-<main><section class="hero"><h1>Huzur Mahallesi</h1><p class="lede">25A ve 25Y · tahmini varışlar ve araç konumları</p></section>
+</style></head><body><header class="top"><div class="top-inner"><h1 class="brand">Huzur Mahallesi</h1><button class="text-btn" id="share" type="button">Paylaş</button></div></header>
+<main>
 <h2 id="exitTitle" class="sr">Yön Seç</h2>
 <div class="direction" role="group" aria-label="Durak yönü"><button type="button" data-stop="114071" aria-pressed="true">Hacıosman</button><button type="button" data-stop="114072" aria-pressed="false">Sarıyer M.</button></div>
 <div class="layout"><div class="stack">
-<section class="group exit" aria-labelledby="exitTitle2"><div class="group-head"><h2 id="exitTitle2">Ne zaman çıkmalıyım?</h2></div><div class="card"><div class="cell jump"><label for="walk">Durağa yürüyüşüm</label><span class="picker"><select id="walk"></select></span></div><div class="go-cell"><button id="go" class="go" type="button">Dışarı çıkacağım</button></div><div id="tip" class="result" role="status"></div><div class="notify"><p id="notifyStatus" role="status">Uygulama açıkken çıkışa 5 dakika kala uyarır.</p><button id="notify" class="text-btn" type="button" aria-pressed="false">Bildirim aç</button></div></div><p id="walkPref" class="meta privacy" role="status">Yürüyüş süren bu tarayıcıda kaydedilir.</p></section>
-<section class="group" aria-labelledby="arrivalTitle"><div class="group-head"><h2 id="arrivalTitle">Yaklaşan otobüsler</h2><button class="text-btn" id="refresh" type="button" aria-label="Veriyi yenile">Yenile</button></div><div class="card"><div id="arrivals" class="arrivals"></div><div class="station-links"><a id="official" href="https://iett.istanbul/StationDetail?dkod=114071" target="_blank" rel="noopener">İETT durak sayfası</a></div></div><div id="status" class="meta foot" role="status"></div></section>
+<section class="group exit" aria-label="Çıkış saati"><div class="card"><div class="exit-card"><div id="tip" class="result" role="status"></div><div class="exit-meta" id="exitMeta"><span id="exitNote"></span><span class="change"><span id="changeText" aria-hidden="true">Değiştir</span><select id="walk" aria-label="Durağa yürüyüş süresi"></select></span></div></div><button id="notify" class="notify-row" type="button" aria-pressed="false"><span>Çıkışa 5 dk kala haber ver</span><span class="state">Kapalı</span></button></div><p id="notifyStatus" class="meta privacy" role="status">Bildirim yalnızca uygulama açıkken gelir.</p></section>
+<section class="group" aria-labelledby="arrivalTitle"><div class="group-head"><h2 id="arrivalTitle">Otobüsler</h2><span class="head-right"><span id="status" class="meta" role="status"></span><button class="text-btn" id="refresh" type="button" aria-label="Veriyi yenile">Yenile</button></span></div><div class="card"><div id="arrivals" class="arrivals"></div><div class="station-links"><a id="official" href="https://iett.istanbul/StationDetail?dkod=114071" target="_blank" rel="noopener">İETT durak sayfası</a></div></div></section>
 </div>
-<section class="group map-panel" aria-labelledby="mapTitle"><div class="group-head"><h2 id="mapTitle">Harita</h2><button class="text-btn" id="fit" type="button">Araçları göster</button></div><div class="card"><div id="map" class="map" aria-label="Durak ve otobüs haritası"></div><div class="map-key"><span class="k"><i class="a"></i>25A</span><span class="k"><i class="y"></i>25Y</span><span class="k"><i></i>Huzur Mahallesi</span><span class="k"><i class="local"></i>Durak</span><span class="k"><i class="metro"></i>Metro</span></div></div><p class="meta" id="mapStatus" role="status"></p></section></div>
-<footer>Varışlar: <a href="https://iett.istanbul/StationDetail?dkod=114071">İETT</a>. Konumlar: <a href="https://iettapi.pcislocked.net/docs">iett-middle</a>. Güzergâh çizgileri: İETT. Resmî İETT uygulaması değildir.</footer>
+<section class="group map-panel" aria-labelledby="mapTitle"><div class="group-head"><h2 id="mapTitle">Harita</h2><span class="head-right"><button class="text-btn" id="fit" type="button">Araçları göster</button><button class="text-btn" id="grow" type="button" aria-pressed="false">Büyüt</button></span></div><div class="card"><div id="map" class="map" aria-label="Durak ve otobüs haritası"></div><div class="map-key"><span class="k"><i class="a"></i>25A</span><span class="k"><i class="y"></i>25Y</span></div></div><p class="meta" id="mapStatus" role="status"></p></section></div>
+<footer><div class="foot-theme"><span>Tema</span><button class="seg theme-toggle" id="themeToggle" type="button" aria-label="Tema: açık veya koyu" aria-pressed="false" title="Tema"><span data-mode="light">Açık</span><span data-mode="dark">Koyu</span><span class="theme-label sr" aria-hidden="true">Koyu</span></button></div><p><span>Tarabya Diyanet Gençlik Merkezi</span> için. Varışlar: <a href="https://iett.istanbul/StationDetail?dkod=114071">İETT</a>. Konumlar: <a href="https://iettapi.pcislocked.net/docs">iett-middle</a>. Güzergâh çizgileri: İETT. Resmî İETT uygulaması değildir.</p></footer>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
 <script>
@@ -158,14 +156,15 @@ const themeToggle=document.querySelector('#themeToggle');
 function applyTheme(mode,persist=false){
  const dark=mode==='dark';
  document.documentElement.dataset.theme=dark?'dark':'light';
- document.querySelector('meta[name="theme-color"]').content=dark?'#101916':'#f4f7f5';
+ document.querySelector('meta[name="theme-color"]').content=dark?'#000000':'#f2f2f7';
  themeToggle.setAttribute('aria-pressed',String(dark));
  themeToggle.title=dark?'Açık temaya geç':'Koyu temaya geç';
  themeToggle.querySelector('.theme-label').textContent=dark?'Açık':'Koyu';
  if(persist){try{localStorage.setItem('huzur-theme',dark?'dark':'light')}catch{}}
 }
 applyTheme(document.documentElement.dataset.theme);
-themeToggle.onclick=()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark',true);
+// Until a theme is picked here, follow the phone's light/dark setting.
+try{const system=matchMedia('(prefers-color-scheme: dark)');system.addEventListener?.('change',e=>{const saved=localStorage.getItem('huzur-theme');if(saved!=='light'&&saved!=='dark')applyTheme(e.matches?'dark':'light')})}catch{}
 const PUBLIC_APP='https://kaanusta.dev/otobus/';
 // Açık | Koyu switch: a tap on a half picks that theme; the status bar follows.
 themeToggle.onclick=e=>{const now=document.documentElement.dataset.theme==='dark'?'dark':'light';const want=e.target.closest('[data-mode]')?.dataset.mode||(now==='dark'?'light':'dark');if(want!==now)applyTheme(want,true)};
@@ -176,15 +175,11 @@ const API_URL=location.pathname.startsWith('/otobus/')?PUBLIC_API:new URL('./api
 // Travel times measured by our own recorder (apps/huzur-otobus/olcum). Optional: if it can't be reached the page shows İETT's figures.
 const LEARN_URL='https://huzur-otobus-olcum.kaanekimoz.workers.dev/tahmin';
 const stops={'114071':[41.135911,29.045005],'114072':[41.135794,29.044686]}, $=s=>document.querySelector(s);
-let selected=new URLSearchParams(location.search).get('durak');if(!Object.hasOwn(stops,selected))selected='114071';let active=false,map,stopMarker,layers,routeLayer,activeRequest=0,current,timer,autoFit=true;
+let selected=new URLSearchParams(location.search).get('durak');if(!Object.hasOwn(stops,selected))selected='114071';let map,stopMarker,layers,routeLayer,activeRequest=0,current,timer,autoFit=true;
 function getPref(){try{const v=localStorage.getItem('huzur-walk');return /^(?:[1-9]|1[0-5])$/.test(v??'')?v:'';}catch{return '';}}
 function savePref(v){try{if(v)localStorage.setItem('huzur-walk',v);else localStorage.removeItem('huzur-walk');return true;}catch{return false;}}
 const walk=$('#walk');walk.append(new Option('Seç',''));for(let i=1;i<=15;i++)walk.append(new Option(i+' dk',i));walk.value=getPref();
-function showWalkPref(saved=true){
- $('#walkPref').textContent=!saved?'Tarayıcı kayıt yapamadı. Seçimin yalnızca bu açık sayfa için geçerli.':walk.value?'Bu tarayıcıda kayıtlı: '+walk.value+' dk yürüyüş.':'Yürüyüş süren bu tarayıcıda kaydedilir.';
-}
-showWalkPref();
-walk.onchange=()=>{showWalkPref(savePref(walk.value));if(active)tip()};
+walk.onchange=()=>{savePref(walk.value);if(current)render();else tip()};
 const routeGeometry={"114071":{"25A":[[[41.182162,29.073826],[41.181812,29.074229],[41.181121,29.073799],[41.180641,29.073741]],[[41.180641,29.073741],[41.177812,29.073388]],[[41.177812,29.073388],[41.175986,29.072617],[41.175022,29.071039]],[[41.175022,29.071039],[41.173973,29.069939],[41.17387,29.068878],[41.17332,29.068152]],[[41.17332,29.068152],[41.172705,29.067461],[41.17245,29.066829],[41.172477,29.065208],[41.172141,29.063962]],[[41.172141,29.063961],[41.171497,29.062799],[41.171521,29.061817],[41.171186,29.060733]],[[41.171186,29.060733],[41.171008,29.06002],[41.169269,29.057741]],[[41.169018,29.057607],[41.168622,29.057284],[41.169028,29.056728],[41.169127,29.055658],[41.168989,29.055564],[41.168188,29.056403]],[[41.168002,29.056517],[41.167512,29.057115],[41.16712,29.05719],[41.165888,29.056439],[41.165428,29.055618],[41.165244,29.05355]],[[41.165244,29.05355],[41.165103,29.052543]],[[41.165032,29.052542],[41.164805,29.051619],[41.163803,29.050498],[41.163485,29.049347]],[[41.163485,29.049347],[41.163145,29.048561],[41.162019,29.047095]],[[41.162019,29.047095],[41.161064,29.044266]],[[41.161061,29.044255],[41.160893,29.043388],[41.160042,29.042026]],[[41.160042,29.042026],[41.159227,29.038978]],[[41.159236,29.039003],[41.158527,29.037149]],[[41.158527,29.037149],[41.158085,29.036569],[41.156272,29.035968]],[[41.156272,29.035968],[41.155739,29.035881],[41.155078,29.036157],[41.154063,29.037187],[41.153718,29.037317],[41.1532,29.039131]],[[41.1532,29.039131],[41.152675,29.041255],[41.149842,29.04379],[41.14847,29.045455],[41.148059,29.046208]],[[41.148059,29.046208],[41.147651,29.050276],[41.146795,29.052296]],[[41.146795,29.052296],[41.143867,29.055321],[41.143446,29.055483],[41.142603,29.055439],[41.142234,29.055977]],[[41.142234,29.055977],[41.14173,29.056558],[41.139632,29.057784],[41.139388,29.057691],[41.139174,29.05729],[41.139259,29.055926]],[[41.139259,29.055926],[41.139265,29.054853],[41.13899,29.05403],[41.138708,29.053799],[41.138238,29.053778],[41.137957,29.053336]],[[41.137957,29.053336],[41.136577,29.050356],[41.135944,29.04793]],[[41.135944,29.04793],[41.13586,29.045006]],[[41.13586,29.045006],[41.136536,29.041947]],[[41.13658,29.042007],[41.137749,29.037918]],[[41.137682,29.037894],[41.138316,29.034488]],[[41.138316,29.034488],[41.138788,29.033243],[41.1397,29.031597]]],"25Y":[[[41.193042,29.041554],[41.191735,29.04214]],[[41.191672,29.042081],[41.191228,29.041068],[41.19071,29.040954],[41.19046,29.041094]],[[41.19046,29.041094],[41.189792,29.041499],[41.189441,29.041487],[41.189065,29.040662]],[[41.189085,29.040712],[41.188985,29.040484],[41.18784,29.040141]],[[41.18784,29.040141],[41.187658,29.040071],[41.186974,29.041499]],[[41.186974,29.041499],[41.186216,29.042737],[41.185008,29.042558]],[[41.185008,29.042558],[41.18485,29.042997],[41.1846,29.043036],[41.182688,29.041898],[41.182051,29.041718]],[[41.182051,29.041718],[41.179303,29.041933]],[[41.179303,29.041933],[41.178243,29.041469]],[[41.178243,29.041469],[41.1773,29.042348]],[[41.1773,29.042348],[41.177138,29.042662],[41.176133,29.042694],[41.175854,29.042852],[41.175464,29.043932]],[[41.175464,29.043932],[41.175423,29.04408],[41.174593,29.0439],[41.174063,29.044423]],[[41.174063,29.044423],[41.173957,29.045436],[41.1743,29.045612]],[[41.1743,29.045612],[41.175065,29.045529],[41.175069,29.046372],[41.174755,29.046984]],[[41.174734,29.047017],[41.174408,29.047975],[41.17417,29.047923]],[[41.174259,29.048047],[41.173928,29.04665],[41.173397,29.045859],[41.173159,29.045773],[41.172889,29.045973],[41.172833,29.046383],[41.172976,29.047702]],[[41.172976,29.047702],[41.173452,29.049556],[41.173159,29.050842]],[[41.173159,29.050842],[41.172439,29.052507],[41.171535,29.053284]],[[41.171535,29.053284],[41.169449,29.055147]],[[41.169449,29.055147],[41.168188,29.056403]],[[41.168002,29.056517],[41.167512,29.057115],[41.16712,29.05719],[41.165888,29.056439],[41.165428,29.055618],[41.165244,29.05355]],[[41.165244,29.05355],[41.165103,29.052543]],[[41.165032,29.052542],[41.164805,29.051619],[41.163803,29.050498],[41.163485,29.049347]],[[41.163485,29.049347],[41.163145,29.048561],[41.162019,29.047095]],[[41.162019,29.047095],[41.161064,29.044266]],[[41.161061,29.044255],[41.160893,29.043388],[41.160042,29.042026]],[[41.160042,29.042026],[41.159227,29.038978]],[[41.159236,29.039003],[41.158527,29.037149]],[[41.158527,29.037149],[41.158085,29.036569],[41.156272,29.035968]],[[41.156272,29.035968],[41.155739,29.035881],[41.155078,29.036157],[41.154063,29.037187],[41.153718,29.037317],[41.1532,29.039131]],[[41.1532,29.039131],[41.152675,29.041255],[41.149842,29.04379],[41.14847,29.045455],[41.148059,29.046208]],[[41.148059,29.046208],[41.147651,29.050276],[41.146795,29.052296]],[[41.146795,29.052296],[41.143867,29.055321],[41.143446,29.055483],[41.142603,29.055439],[41.142234,29.055977]],[[41.142234,29.055977],[41.14173,29.056558],[41.139632,29.057784],[41.139388,29.057691],[41.139174,29.05729],[41.139259,29.055926]],[[41.139259,29.055926],[41.139265,29.054853],[41.13899,29.05403],[41.138708,29.053799],[41.138238,29.053778],[41.137957,29.053336]],[[41.137957,29.053336],[41.136577,29.050356],[41.135944,29.04793]],[[41.135944,29.04793],[41.13586,29.045006]],[[41.13586,29.045006],[41.136536,29.041947]],[[41.13658,29.042007],[41.137749,29.037918]],[[41.137682,29.037894],[41.138316,29.034488]],[[41.138316,29.034488],[41.138788,29.033243],[41.1397,29.031597]]]},"114072":{"25A":[[[41.139759,29.031663],[41.140502,29.029795],[41.140377,29.028517],[41.140193,29.02809],[41.140009,29.028061],[41.139919,29.028227],[41.140307,29.029345],[41.14024,29.030373],[41.139631,29.031527]],[[41.139631,29.031527],[41.138153,29.034612]],[[41.138214,29.034632],[41.137619,29.037921]],[[41.13762,29.037912],[41.136399,29.042166]],[[41.136409,29.042135],[41.135851,29.04453]],[[41.135851,29.04453],[41.135748,29.046526],[41.135914,29.048073]],[[41.135914,29.048073],[41.136603,29.050583],[41.137993,29.053586]],[[41.137993,29.053586],[41.138237,29.054039],[41.138756,29.053832],[41.13899,29.05403],[41.13928,29.054973],[41.139183,29.056546]],[[41.139183,29.056546],[41.139198,29.057383],[41.139632,29.057784],[41.142129,29.056196]],[[41.142129,29.056196],[41.142603,29.055439],[41.143555,29.055472],[41.143961,29.055242],[41.146661,29.052487],[41.147066,29.051555]],[[41.147066,29.051555],[41.147662,29.05022],[41.147871,29.047123]],[[41.147871,29.047123],[41.148005,29.046334],[41.14847,29.045455],[41.1499,29.043729],[41.152675,29.041255],[41.15333,29.038842]],[[41.15333,29.038842],[41.153667,29.037865],[41.154783,29.036521]],[[41.154783,29.036521],[41.155731,29.036061],[41.15681,29.036341],[41.157168,29.036686]],[[41.157159,29.036672],[41.158225,29.038417],[41.159423,29.042685]],[[41.159423,29.042685],[41.161192,29.04676],[41.16247,29.047881]],[[41.162483,29.047892],[41.163376,29.049038],[41.16368,29.050174]],[[41.16368,29.050174],[41.163861,29.050599],[41.164838,29.051674],[41.165044,29.052607]],[[41.165044,29.052607],[41.16532,29.055044]],[[41.16532,29.055044],[41.165567,29.056146],[41.167088,29.057352]],[[41.167088,29.057352],[41.167397,29.057311],[41.167783,29.056929],[41.168968,29.057598]],[[41.16905,29.057678],[41.17091,29.05995],[41.171106,29.060795]],[[41.171098,29.060763],[41.17149,29.061715],[41.171548,29.062901],[41.172319,29.064456]],[[41.172321,29.064465],[41.172499,29.065435],[41.172443,29.066803],[41.172705,29.067461],[41.173269,29.068099]],[[41.173269,29.068099],[41.17387,29.068878],[41.173973,29.069939],[41.174861,29.070765],[41.175173,29.07131]],[[41.175173,29.07131],[41.175986,29.072617],[41.177624,29.073372]],[[41.177624,29.073372],[41.180475,29.073715]],[[41.180485,29.073718],[41.181123,29.073788],[41.181818,29.074227],[41.182142,29.07381]]],"25Y":[[[41.139759,29.031663],[41.140502,29.029795],[41.140377,29.028517],[41.140193,29.02809],[41.140009,29.028061],[41.139919,29.028227],[41.140307,29.029345],[41.14024,29.030373],[41.139631,29.031527]],[[41.139631,29.031527],[41.138153,29.034612]],[[41.138214,29.034632],[41.137619,29.037921]],[[41.13762,29.037912],[41.136399,29.042166]],[[41.136409,29.042135],[41.135851,29.04453]],[[41.135851,29.04453],[41.135748,29.046526],[41.135914,29.048073]],[[41.135914,29.048073],[41.136603,29.050583],[41.137993,29.053586]],[[41.137993,29.053586],[41.138237,29.054039],[41.138756,29.053832],[41.13899,29.05403],[41.13928,29.054973],[41.139183,29.056546]],[[41.139183,29.056546],[41.139198,29.057383],[41.139632,29.057784],[41.142129,29.056196]],[[41.142129,29.056196],[41.142603,29.055439],[41.143555,29.055472],[41.143961,29.055242],[41.146661,29.052487],[41.147066,29.051555]],[[41.147066,29.051555],[41.147662,29.05022],[41.147871,29.047123]],[[41.147871,29.047123],[41.148005,29.046334],[41.14847,29.045455],[41.1499,29.043729],[41.152675,29.041255],[41.15333,29.038842]],[[41.15333,29.038842],[41.153667,29.037865],[41.154783,29.036521]],[[41.154783,29.036521],[41.155731,29.036061],[41.15681,29.036341],[41.157168,29.036686]],[[41.157159,29.036672],[41.158225,29.038417],[41.159423,29.042685]],[[41.159423,29.042685],[41.161192,29.04676],[41.16247,29.047881]],[[41.162483,29.047892],[41.163376,29.049038],[41.16368,29.050174]],[[41.16368,29.050174],[41.163861,29.050599],[41.164838,29.051674],[41.165044,29.052607]],[[41.165044,29.052607],[41.16532,29.055044]],[[41.16532,29.055044],[41.165567,29.056146],[41.167088,29.057352]],[[41.167088,29.057352],[41.16743,29.057285],[41.169638,29.055096]],[[41.169638,29.055096],[41.171349,29.053643]],[[41.171349,29.053643],[41.172099,29.053442],[41.173337,29.050224],[41.173758,29.049776]],[[41.173757,29.049778],[41.174168,29.049102],[41.174561,29.047401],[41.174996,29.046687]],[[41.174996,29.046687],[41.175065,29.045529],[41.17453,29.045592]],[[41.174539,29.04559],[41.17408,29.045578],[41.173942,29.04531],[41.174043,29.044465],[41.174462,29.043984]],[[41.174462,29.043984],[41.174838,29.043859],[41.175423,29.04408],[41.175535,29.043672]],[[41.175535,29.043672],[41.175715,29.04308],[41.176021,29.042727],[41.177141,29.042661]],[[41.177141,29.042661],[41.177978,29.041666],[41.178352,29.041454]],[[41.178352,29.041454],[41.179041,29.041918],[41.179682,29.041943]],[[41.179682,29.041943],[41.181941,29.041726]],[[41.181941,29.041726],[41.182688,29.041898],[41.183563,29.042525],[41.1846,29.043036],[41.18485,29.042997]],[[41.18485,29.042997],[41.185026,29.042551],[41.186266,29.042705],[41.186896,29.041659]],[[41.186896,29.041659],[41.187658,29.040071],[41.18798,29.040182]],[[41.18798,29.040182],[41.188985,29.040484],[41.189085,29.040711]],[[41.189146,29.040865],[41.189356,29.041422],[41.189637,29.041534],[41.190504,29.041066]],[[41.190504,29.041066],[41.190758,29.040953],[41.191228,29.041068],[41.191541,29.041927]],[[41.191779,29.042119],[41.193042,29.041554]]]}};
 const busIcon="<svg class=\"busmark\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3.5h12a2 2 0 0 1 2 2v12a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 17.5v-12a2 2 0 0 1 2-2ZM4 11h16M7 19v2m10-2v2M7 15h1.5m7 0H17M10 6h4\"/></svg>";
 const metroIcon='<svg class="busmark" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 10h14M8 18l-2 3m10-3 2 3M8 14h1m6 0h1"/></svg>';
@@ -195,9 +190,12 @@ const labels=[
  [41.139138,29.056248,'Tarabya İskelesi',false],
  [41.167094,29.057418,'Sarıyer Merkez',false]
 ];
+// Under 900px the map is a 200px glance that doesn't catch the page scroll; "Büyüt" makes it tall and draggable.
+const phoneMap=()=>!matchMedia('(min-width:900px)').matches;
+function growMap(){const big=!$('#map').classList.contains('big');$('#map').classList.toggle('big',big);$('#grow').textContent=big?'Küçült':'Büyüt';$('#grow').setAttribute('aria-pressed',String(big));if(map){big||!phoneMap()?map.dragging.enable():map.dragging.disable();setTimeout(()=>{map.invalidateSize();fit()},260)}}
 function initMap(){
  if(!window.L){$('#map').textContent='Harita kütüphanesi yüklenemedi.';return}
- map=L.map('map',{scrollWheelZoom:false,minZoom:10,maxZoom:18,zoomControl:true}).setView(stops[selected],15);
+ map=L.map('map',{scrollWheelZoom:false,dragging:!phoneMap(),minZoom:10,maxZoom:18,zoomControl:true}).setView(stops[selected],15);
  map.attributionControl.addAttribution('Güzergâh ve duraklar: <a href="https://iett.istanbul/RouteDetail?hkod=25A">İETT</a>');
  routeLayer=L.layerGroup().addTo(map);
  for(const [lat,lon,name,metro] of labels){
@@ -207,7 +205,7 @@ function initMap(){
  layers=L.layerGroup().addTo(map);
  stopMarker=L.marker(stops[selected],{title:'Huzur Mahallesi',alt:'Huzur Mahallesi',zIndexOffset:100,icon:L.divIcon({className:'map-icon',iconSize:[26,26],iconAnchor:[12,13],html:'<span class="pin stop">●</span>'})}).addTo(map).bindTooltip('Huzur Mahallesi',{className:'transit-label',permanent:true,direction:'bottom',offset:[0,10]});
 }
-function direction(){document.querySelectorAll('[data-stop]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stop===selected)));$('#official').href='https://iett.istanbul/StationDetail?dkod='+selected;if(map){stopMarker.setLatLng(stops[selected]);layers.clearLayers();routeLayer.clearLayers();for(const [line,geometry] of Object.entries(routeGeometry[selected]))L.polyline(geometry,{color:line==='25A'?'#287f61':'#7863b9',opacity:.8,weight:3.2,interactive:false}).addTo(routeLayer);map.setView(stops[selected],15)}}
+function direction(){document.querySelectorAll('[data-stop]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stop===selected)));$('#official').href='https://iett.istanbul/StationDetail?dkod='+selected;if(map){stopMarker.setLatLng(stops[selected]);layers.clearLayers();routeLayer.clearLayers();for(const [line,geometry] of Object.entries(routeGeometry[selected]))L.polyline(geometry,{className:line==='25A'?'route-a':'route-y',opacity:.8,weight:3.2,interactive:false}).addTo(routeLayer);map.setView(stops[selected],15)}}
 function fit(){if(map)map.fitBounds([stops[selected],...(current?.buses||[]).map(b=>[b.lat,b.lon])],{padding:[30,36],maxZoom:15});}
 function tag(line){const s=document.createElement('span');s.className='chip'+(line==='25Y'?' y':'');s.textContent=line;return s}
 // Planned departures. On the Sarıyer side every 25A and 25Y starts at Hacıosman Metro,
@@ -259,48 +257,80 @@ function measured(live,learned,now=Date.now()){
  });
 }
 function rideTimes(learned){const out={};for(const [line,x] of Object.entries(learned?.plan??{}))if(Number.isInteger(x.min)&&x.min>0&&x.min<30)out[line]=x.min;return out}
-function render(){const a=$('#arrivals');a.replaceChildren();const live=measured(current.arrivals??[],current.learned), rides=rideTimes(current.learned), planned=plannedFor(selected,current.receivedAt??Date.now(),live,rides);current.live=live;current.planned=planned;const rows=[...live,...planned].sort((x,y)=>(x.minutes??999)-(y.minutes??999));for(const r of rows){const row=document.createElement('div'), name=document.createElement('span'), time=document.createElement('strong');row.className=r.planned?'row plan':'row';if(r.planned){const sub=document.createElement('small');sub.textContent='Hacıosman’dan kalkış';name.append(r.planned+' ',sub)}else{name.textContent=r.destination;if(Number.isInteger(r.iett)&&Math.abs(r.iett-r.minutes)>=2){const sub=document.createElement('small');sub.textContent='İETT tahmini '+r.iett+' dk';name.append(sub)}}time.textContent=r.planned?'≈ '+r.minutes+' dk':r.minutes===null?'B · belirsiz':r.minutes===0?'Şimdi':r.minutes+' dk';row.append(tag(r.line),name,time);a.append(row)}
-if(planned.length){const p=document.createElement('p');p.className='plan-note';const measuredText=Object.entries(rides).map(([l,m])=>l+' için '+m+' dk').join(', ');p.textContent=measuredText?'≈ olanlar henüz kalkmadı: İETT kalkış saatine, ölçümlere göre kalkıştan Huzur’a geçen süre eklendi ('+measuredText+').':'≈ olanlar henüz kalkmadı: İETT kalkış saatine Hacıosman’dan '+RIDE_MIN+' dk yol eklendi.';a.append(p)}
+// "02.01’de", "03.03’te", "10.40’ta": the suffix follows how the clock is read aloud.
+function atClock(t){const [h,m]=exitTime.format(t).split(':').map(Number), n=m||h, ones={1:'de',2:'de',3:'te',4:'te',5:'te',6:'da',7:'de',8:'de',9:'da'}, tens={0:'da',1:'da',2:'de',3:'da',4:'ta',5:'de'};return exitTime.format(t).replace(':','.')+'’'+(n%10?ones[n%10]:tens[Math.floor(n/10)])}
+// Minutes since the data arrived (normally 0; up to 2 when the connection dropped).
+const ageMin=()=>current?.receivedAt?Math.floor((Date.now()-current.receivedAt)/60000):0;
+const leaveAt=(r,walkMinutes)=>Math.floor((current.receivedAt??Date.now())/60000)*60000+(r.minutes-walkMinutes)*60000;
+function render(){const a=$('#arrivals');a.replaceChildren();const live=measured(current.arrivals??[],current.learned), rides=rideTimes(current.learned), planned=plannedFor(selected,current.receivedAt??Date.now(),live,rides);current.live=live;current.planned=planned;const rows=[...live,...planned].sort((x,y)=>(x.minutes??999)-(y.minutes??999)), age=ageMin(), walkMinutes=walk.value?Number(walk.value):null, now=Date.now();
+for(const r of rows){
+ const row=document.createElement('div'), name=document.createElement('span'), time=document.createElement('strong'), notes=[];
+ let miss=false;
+ if(r.planned)notes.push('Hacıosman’dan kalkış');
+ if(walkMinutes!==null&&Number.isInteger(r.minutes)){const at=leaveAt(r,walkMinutes);miss=r.minutes<walkMinutes||at+60000<=now;notes.push(miss?'yetişmez':atClock(at)+' çık')}
+ if(!r.planned&&Number.isInteger(r.iett)&&Math.abs(r.iett-r.minutes)>=2)notes.push('İETT tahmini '+r.iett+' dk');
+ row.className='row'+(r.planned?' plan':'')+(miss?' miss':'');
+ name.append(r.planned?r.planned:r.destination);
+ if(notes.length){const sub=document.createElement('small');sub.textContent=notes.join(' · ');name.append(sub)}
+ const m=Number.isInteger(r.minutes)?Math.max(0,r.minutes-age):null;
+ time.textContent=r.planned?'≈ '+m+' dk':m===null?'Saat belirsiz':m===0?'Şimdi':m+' dk';
+ row.append(tag(r.line),name,time);a.append(row);
+}
+if(planned.length){const p=document.createElement('p');p.className='plan-note';p.textContent='≈ henüz kalkmadı, tarifeden hesaplandı.';a.append(p)}
 if(!a.children.length){const p=document.createElement('p');p.className='empty';p.textContent=current.arrivals===null&&!planned.length?'İETT varış verisi şu anda alınamadı. Resmî sayfayı deneyebilirsin.':'Bu yönde şu anda 25A veya 25Y tahmini görünmüyor.';a.append(p)}
-$('#status').textContent='Son kontrol: '+new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date(current.checkedAt));
+showStatus();
 if(map){layers.clearLayers();for(const b of current.buses??[]){const m=L.marker([b.lat,b.lon],{icon:L.divIcon({className:'map-icon',html:'<span class="pin '+(b.line==='25Y'?'y':'')+'">'+busIcon+b.line+'</span>',iconAnchor:[17,14]})});const label=document.createElement('span');label.textContent=b.line+' · son konum '+new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit'}).format(new Date(b.seen));m.bindTooltip(label).addTo(layers)}if(autoFit&&current.buses?.length){fit();autoFit=false}}
 $('#mapStatus').textContent=current.buses===null?'Konum verisi alınamadı.':current.buses.length?current.buses.length+' araç · '+(selected==='114071'?'Hacıosman':'Sarıyer M.')+' yönü.'+(current.missingLines?.length?' Konumu alınamayan hat: '+current.missingLines.join(', ')+'.':''):'Seçili yönde gösterilebilir güncel konum yok.'+(current.missingLines?.length?' Konumu alınamayan hat: '+current.missingLines.join(', ')+'.':'');
-if(active)tip();
+tip();
 }
-const exitTime = new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+// "Az önce" / "40 sn önce" / "Bağlantı yok · 1 dk önceki veri".
+function since(t){const sec=Math.max(0,Math.round((Date.now()-t)/1000));return sec<15?'Az önce':sec<60?sec+' sn önce':Math.floor(sec/60)+' dk önce'}
+function showStatus(){const el=$('#status');if(!current?.receivedAt){if(current)el.textContent='Bağlantı kurulamadı';return}const text=current.offline?'Bağlantı yok · '+(ageMin()<1?'az önceki veri':ageMin()+' dk önceki veri'):since(current.receivedAt);if(el.textContent!==text)el.textContent=text}
+const exitTime=new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 let activeExit=null;
 function chooseExit(entries,base,now,walkMinutes){
  return entries.map(r=>({...r,departAt:Math.floor(base/60000)*60000+(r.minutes-walkMinutes)*60000})).find(r=>r.minutes>=walkMinutes&&r.departAt+60000>now);
 }
+let lastDepart=null;
 function tip(){
- const el=$('#tip');
- activeExit=null;
- if(!current){el.textContent='Varış verisi kontrol ediliyor…';return}
- if(current.arrivals===null&&!current.planned?.length){el.textContent='Varış verisi alınamadığı için çıkış önerisi veremiyorum.';return}
- if(!walk.value){el.textContent='Çıkış önerisi için durağa yürüyüş süreni seç.';return}
+ const el=$('#tip'), meta=$('#exitMeta'), note=$('#exitNote');
+ activeExit=null;el.className='result';
+ const message=text=>{el.classList.add('msg');el.textContent=text};
+ meta.classList.toggle('ask',!walk.value);$('#changeText').textContent=walk.value?'Değiştir':'Seç';
+ if(!walk.value){el.replaceChildren();note.textContent='Durağa kaç dakikada yürüyorsun?';return}
+ note.textContent='Durağa '+walk.value+' dk yürüyüş';
+ if(!current){message('Varış verisi kontrol ediliyor…');return}
+ if(current.arrivals===null&&!current.planned?.length){message('Varış verisi alınamadığı için çıkış saati hesaplanamıyor.');return}
  const entries=[...(current.live??current.arrivals??[]),...(current.planned??[])].filter(r=>Number.isInteger(r.minutes)).sort((x,y)=>x.minutes-y.minutes);
- if(!entries.length){el.textContent='Bu yönde şu anda kullanılabilir varış tahmini yok.';return}
+ if(!entries.length){message('Bu yönde şu anda kullanılabilir varış tahmini yok.');return}
  const base=current.receivedAt??Date.now(), now=Date.now(), walkMinutes=Number(walk.value);
  const next=chooseExit(entries,base,now,walkMinutes);
- if(!next){el.textContent='Listelenen otobüslere yetişmek için seçtiğin yürüyüş süresi yeterli görünmüyor.';return}
- const label=document.createElement('span'), clock=document.createElement('time'), count=document.createElement('span'), note=document.createElement('span');
- label.className='exit-label';label.textContent='Yurttan Çıkman Gereken Saat';
+ if(!next){message('Listelenen otobüslere '+walkMinutes+' dk yürüyüşle yetişilmiyor.');return}
+ const label=document.createElement('span'), row=document.createElement('div'), clock=document.createElement('time'), count=document.createElement('span');
+ label.className='exit-label';label.textContent='En geç çıkış';
+ row.className='clock-row';
  clock.className='exit-clock';clock.dateTime=new Date(next.departAt).toISOString();clock.textContent=exitTime.format(next.departAt).replace(':','.');
  count.className='exit-count';
- note.className='exit-note';note.textContent=next.line+(next.planned?' · Hacıosman’dan '+next.planned+' kalkışına göre':'')+' · Durağa '+walkMinutes+' dk yürüyüş';
- el.replaceChildren(label,clock,count,note);
+ row.append(clock,count);el.replaceChildren(label,row);
+ note.textContent=next.line+(next.planned?' · Hacıosman’dan '+next.planned+' kalkışına göre':'')+' · durağa '+walkMinutes+' dk yürüyüş';
+ // A new bus to aim for gets its own reminder.
+ if(next.departAt!==lastDepart){lastDepart=next.departAt;alertSent=false}
  activeExit={departAt:next.departAt,count,line:next.line};
  updateCountdown();
 }
 function updateCountdown(){
  if(!activeExit)return;
  const delta=activeExit.departAt-Date.now(), mins=Math.max(1,Math.ceil(delta/60000));
- const line=delta<=0?'Şimdi çık':mins+' dakika süren var.';
- if(activeExit.count.textContent!==line)activeExit.count.textContent=line;
+ const text=delta<=0?'Şimdi çık':mins+' dk sonra', cls='exit-count'+(delta<=0?' now':delta<=120000?' soon':'');
+ if(activeExit.count.textContent!==text)activeExit.count.textContent=text;
+ if(activeExit.count.className!==cls)activeExit.count.className=cls;
  maybeNotify(delta);
 }
 const NOTIFY_WINDOW=5*60*1000, POLL_MS=30000;
 let alertEnabled=false, alertSent=false;
+const notifySaved=()=>{try{return localStorage.getItem('huzur-notify')==='1'}catch{return false}};
+const saveNotify=on=>{try{on?localStorage.setItem('huzur-notify','1'):localStorage.removeItem('huzur-notify')}catch{}};
+function showNotify(){$('#notify').setAttribute('aria-pressed',String(alertEnabled));$('#notify .state').textContent=alertEnabled?'Açık':'Kapalı'}
 const canNotify='Notification' in window && 'serviceWorker' in navigator;
 const registration=canNotify?navigator.serviceWorker.register('./sw.js').catch(()=>null):Promise.resolve(null);
 async function maybeNotify(delta){
@@ -308,32 +338,33 @@ async function maybeNotify(delta){
  const plan=activeExit;
  if(!plan)return;
  alertSent=true;
- const scheduled=exitTime.format(plan.departAt).replace(':','.');
- const body=delta<=0?plan.line+' için şimdi çık.':plan.line+' için '+scheduled+'’de çıkmayı hedefle.';
+  const body=delta<=0?plan.line+' için şimdi çık.':plan.line+' için '+atClock(plan.departAt)+' çıkmayı hedefle.';
  try{
    const reg=await registration;
-   if(!reg?.active||!alertEnabled||!active||!activeExit||activeExit.departAt!==plan.departAt){alertSent=false;return;}
+   if(!reg?.active||!alertEnabled||!activeExit||activeExit.departAt!==plan.departAt){alertSent=false;return;}
    await reg.showNotification(delta<=0?'Şimdi çık':'Yurttan çıkma saatin yaklaşıyor',{body,icon:new URL('./ikon.png',document.baseURI).href,badge:new URL('./ikon.png',document.baseURI).href,tag:'huzur-cikis',data:{stop:selected}});
  }catch{alertSent=false;$('#notifyStatus').textContent='Sistem bildirimi gösterilemedi. Çıkış saatini karttan takip edebilirsin.';}
 }
 $('#notify').onclick=async()=>{
- const button=$('#notify'), status=$('#notifyStatus');
- if(alertEnabled){alertEnabled=false;button.textContent='Bildirim aç';button.setAttribute('aria-pressed','false');status.textContent='Bildirim kapalı. Çıkış saati kartta görünür.';return;}
- if(!canNotify){status.textContent='Bu tarayıcı sistem bildirimini desteklemiyor. iPhone’da Safari’den Ana Ekrana Ekle’yi dene.';return;}
+ const status=$('#notifyStatus');
+ if(alertEnabled){alertEnabled=false;saveNotify(false);showNotify();status.textContent='Bildirim kapalı.';return;}
+ if(!canNotify){status.textContent='Bu tarayıcı bildirim desteklemiyor. iPhone’da Safari’den Ana Ekrana Ekle’yi dene.';return;}
  try{
   const permission=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;
   if(permission!=='granted'){status.textContent=permission==='denied'?'Bildirim izni kapalı. Tarayıcı ayarlarından açabilirsin.':'Bildirim izni verilmedi.';return;}
   const reg=await registration;
   if(!reg){status.textContent='Bildirim servisi başlatılamadı. Sayfayı yenileyip tekrar dene.';return;}
-  alertEnabled=true;button.textContent='Bildirim açık';button.setAttribute('aria-pressed','true');
-  status.textContent='Uygulama açıkken, çıkışa en fazla 5 dakika kaldığında bir kez uyarır.';
+  alertEnabled=true;saveNotify(true);showNotify();
+  status.textContent='Bildirim yalnızca uygulama açıkken gelir.';
   updateCountdown();
- }catch{status.textContent='Bildirim açılamadı. Çıkış saati kartta görünür.';}
+ }catch{status.textContent='Bildirim açılamadı.';}
 };
-setInterval(()=>{if(!document.hidden||alertEnabled)updateCountdown()},1000);
-async function refresh(){clearTimeout(timer);const started=Date.now(),id=++activeRequest;$('#status').textContent='Kontrol ediliyor…';const learning=fetch(LEARN_URL+'?durak='+selected,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout?.(6000)}).then(r=>r.ok?r.json():null).catch(()=>null);try{const r=await fetch(API_URL+'?durak='+selected,{cache:'no-store',credentials:'omit'});if(!r.ok)throw Error();const result=await r.json();if(id!==activeRequest)return;current={...result,receivedAt:Date.now(),learned:current?.learned};render();learning.then(l=>{if(id!==activeRequest||!l||!current)return;current.learned=l;render()})}catch{if(id!==activeRequest)return;current={arrivals:null,buses:null,checkedAt:Date.now()};render();$('#status').textContent='Bağlantı kurulamadı.'}finally{if(id===activeRequest&&(!document.hidden||(active&&alertEnabled)))timer=setTimeout(refresh,Math.max(0,POLL_MS-(Date.now()-started)))}}
-for(const b of document.querySelectorAll('[data-stop]'))b.onclick=()=>{if(selected===b.dataset.stop)return;selected=b.dataset.stop;current=null;active=false;activeExit=null;alertSent=false;autoFit=true;$('#tip').textContent='';$('#arrivals').replaceChildren();$('#mapStatus').textContent='Konumlar kontrol ediliyor…';const url=new URL(location.href);url.searchParams.set('durak',selected);history.replaceState(null,'',url);direction();refresh()};
-$('#fit').onclick=fit;$('#refresh').onclick=refresh;$('#go').onclick=()=>{active=true;activeExit=null;alertSent=false;$('#tip').textContent='Kontrol ediliyor…';refresh()};
+// A reminder turned on earlier stays on while the permission holds.
+if(canNotify&&notifySaved()&&Notification.permission==='granted'){alertEnabled=true;showNotify()}
+setInterval(()=>{if(!document.hidden||alertEnabled)updateCountdown();if(!document.hidden)showStatus()},1000);
+async function refresh(){clearTimeout(timer);const started=Date.now(),id=++activeRequest;if(!current)$('#status').textContent='Kontrol ediliyor…';const learning=fetch(LEARN_URL+'?durak='+selected,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout?.(6000)}).then(r=>r.ok?r.json():null).catch(()=>null);try{const r=await fetch(API_URL+'?durak='+selected,{cache:'no-store',credentials:'omit'});if(!r.ok)throw Error();const result=await r.json();if(id!==activeRequest)return;current={...result,receivedAt:Date.now(),learned:current?.learned};render();learning.then(l=>{if(id!==activeRequest||!l||!current)return;current.learned=l;render()})}catch{if(id!==activeRequest)return;if(current?.receivedAt&&Date.now()-current.receivedAt<120000){current.offline=true}else current={arrivals:null,buses:null,checkedAt:Date.now()};render()}finally{if(id===activeRequest&&(!document.hidden||alertEnabled))timer=setTimeout(refresh,Math.max(0,POLL_MS-(Date.now()-started)))}}
+for(const b of document.querySelectorAll('[data-stop]'))b.onclick=()=>{if(selected===b.dataset.stop)return;selected=b.dataset.stop;current=null;activeExit=null;autoFit=true;$('#status').textContent='';tip();$('#arrivals').replaceChildren();$('#mapStatus').textContent='Konumlar kontrol ediliyor…';const url=new URL(location.href);url.searchParams.set('durak',selected);history.replaceState(null,'',url);direction();refresh()};
+$('#fit').onclick=fit;$('#grow').onclick=growMap;$('#refresh').onclick=refresh;
 $('#share').onclick=async()=>{const url=new URL(PUBLIC_APP);url.searchParams.set('durak',selected);const data={title:'Tarabya Diyanet Gençlik Merkezi',text:'25A ve 25Y · Huzur Mahallesi',url:url.href};try{if(navigator.share){await navigator.share(data);return}}catch(e){if(e.name==='AbortError')return} window.open('https://wa.me/?text='+encodeURIComponent(data.text+' '+data.url),'_blank','noopener')};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!(active&&alertEnabled))clearTimeout(timer)}else refresh()});initMap();direction();refresh();loadPlan();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!alertEnabled)clearTimeout(timer)}else refresh()});initMap();direction();tip();refresh();loadPlan();
 </script></body></html>
