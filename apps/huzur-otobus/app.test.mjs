@@ -44,7 +44,7 @@ test('theme toggle persists light and dark independently from the walking prefer
  const ui=html.slice(html.indexOf('const themeToggle='),html.indexOf('const syncBar=')).replace(/^const PUBLIC_APP=.*$/m,'');
  const data=new Map([['huzur-walk','7']]);const localStorage={getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value)};let systemDark=false;const matchMedia=()=>({matches:systemDark});
  const create=()=>{const attrs={},label={},meta={};const button={setAttribute:(k,v)=>attrs[k]=v,querySelector:()=>label};const document={documentElement:{dataset:{}},querySelector:selector=>selector==='#themeToggle'?button:meta};return {document,attrs,button,meta,localStorage,matchMedia}};
- systemDark=true;const phone=create();runInNewContext(boot,phone);assert.equal(phone.document.documentElement.dataset.theme,'dark','follows the phone when nothing is saved');assert.equal(phone.meta.content,'#000000');systemDark=false;
+ systemDark=true;const phone=create();runInNewContext(boot,phone);assert.equal(phone.document.documentElement.dataset.theme,undefined,'the phone or browser setting does not pick the theme');assert.notEqual(phone.meta.content,'#000000');assert.match(html,/<meta name="color-scheme" content="only light">/);assert.doesNotMatch(html,/prefers-color-scheme/);systemDark=false;
  const first=create();runInNewContext(boot+'\n'+ui,first);assert.equal(first.document.documentElement.dataset.theme,'light');first.button.onclick({target:{closest:()=>({dataset:{mode:'dark'}})}});assert.equal(data.get('huzur-theme'),'dark');
  systemDark=false;const reload=create();runInNewContext(boot+'\n'+ui,reload);assert.equal(reload.attrs['aria-pressed'],'true','a saved choice beats the phone setting');assert.equal(reload.meta.content,'#000000');reload.button.onclick({target:{closest:()=>({dataset:{mode:'light'}})}});assert.equal(data.get('huzur-theme'),'light');assert.doesNotMatch(html,/#101916|#f4f7f5/);assert.equal(data.get('huzur-walk'),'7');
 });
@@ -117,4 +117,23 @@ test('manifest has the 512px icon Chrome needs to install, served by both builds
  const manifest=await(await get('/manifest.webmanifest')).json();
  assert(manifest.icons.some(i=>i.src==='./ikon-512.png'&&i.sizes==='512x512'));
  const png=await get('/ikon-512.png');assert.equal(png.headers.get('content-type'),'image/png');assert.deepEqual([...new Uint8Array(await png.arrayBuffer()).slice(0,4)],[137,80,78,71]);
+});
+test('live data comes straight from iett-middle, for both directions',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const html=await (await app.fetch(new Request('https://service.test/'))).text();
+ assert.doesNotMatch(html,/chatgpt\.site/,'the old Sites API is gone');
+ const now=Date.now(),seen=new Date(now-30000).toISOString();
+ const bus=(line,dir)=>({route_code:line,direction_letter:dir,latitude:41.14,longitude:29.05,last_seen:seen});
+ const replies={'/stops/114071/arrivals':[{route_code:'25Y',destination:'HACIOSMAN METRO',eta_minutes:4},{route_code:'25A',destination:'25A - HACIOSMAN',eta_minutes:11},{route_code:'40',eta_minutes:2},{route_code:'25A',eta_minutes:null}],
+  '/routes/25A/buses':[bus('25A','G'),bus('25A','D')],'/routes/25Y/buses':[bus('25Y','D'),bus('25Y','G')]};
+ const asked=[];const fetch=async url=>{const path=url.replace('https://iettapi.pcislocked.net/v1','');asked.push(path);return {ok:path in replies,json:async()=>replies[path]}};
+ const sandbox={fetch,AbortSignal,Date,Number,Promise,Error,Array,String};
+ runInNewContext(html.slice(html.indexOf('const IETT='),html.indexOf('// Travel times measured')).replace(/^const |^let /gm,'var ')+';this.loadLive=loadLive',sandbox);
+ const r=await sandbox.loadLive('114071');
+ assert.deepEqual(r.arrivals.map(a=>[a.line,a.destination,a.minutes]),[['25Y','Hacıosman',4],['25A','Hacıosman',11],['25A','',null]]);
+ assert.deepEqual([...r.buses.map(b=>b.line+b.direction)].sort(),['25AG','25YD'],'only buses heading to the Hacıosman side');
+ assert.equal(r.missingLines.length,0);
+ replies['/stops/114072/arrivals']=[];const other=await sandbox.loadLive('114072');
+ assert.deepEqual([...other.buses.map(b=>b.line+b.direction)].sort(),['25AD','25YG']);
+ for(const k of Object.keys(replies))delete replies[k];await assert.rejects(sandbox.loadLive('114071'),/offline/);
 });
