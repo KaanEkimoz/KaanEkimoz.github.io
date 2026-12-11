@@ -21,19 +21,15 @@ published: false
 coverImage: "../../assets/projects/mini-crowns/cover-wide.webp"
 coverSquare: "../../assets/projects/mini-crowns/cover-square.webp"
 gallery:
-  - "../../assets/projects/mini-crowns/gallery/00-key-art.webp"
-  - "../../assets/projects/mini-crowns/gallery/01-battle.webp"
-  - "../../assets/projects/mini-crowns/gallery/02-castle-tiers.webp"
-  - "../../assets/projects/mini-crowns/gallery/03-castle-t3.webp"
-  - "../../assets/projects/mini-crowns/gallery/04-battle-close.webp"
-  - "../../assets/projects/mini-crowns/gallery/05-bosses.webp"
-  - "../../assets/projects/mini-crowns/gallery/06-building-panel.webp"
-  - "../../assets/projects/mini-crowns/gallery/07-level-select.webp"
-  - "../../assets/projects/mini-crowns/gallery/08-realm-deads.webp"
-  - "../../assets/projects/mini-crowns/gallery/09-realm-pirates.webp"
-  - "../../assets/projects/mini-crowns/gallery/10-realm-orcs.webp"
-  - "../../assets/projects/mini-crowns/gallery/11-building-concepts.webp"
-youtubeId: "KQxZksQuXIY"
+  - "../../assets/projects/mini-crowns/gallery/01-battle-orcs.webp"
+  - "../../assets/projects/mini-crowns/gallery/02-boss.webp"
+  - "../../assets/projects/mini-crowns/gallery/03-castle.webp"
+  - "../../assets/projects/mini-crowns/gallery/04-map.webp"
+  - "../../assets/projects/mini-crowns/gallery/05-armory.webp"
+  - "../../assets/projects/mini-crowns/gallery/06-home.webp"
+  - "../../assets/projects/mini-crowns/gallery/07-daily.webp"
+  - "../../assets/projects/mini-crowns/gallery/08-shop-offers.webp"
+youtubeId: "AEy_KFB_ckY"
 order: 8
 ---
 
