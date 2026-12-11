@@ -1,5 +1,5 @@
 ---
-title: "BatteryHealth"
+title: "Battery Health"
 platform: PC
 genres: ["macOS uygulaması", "Araç"]
 year: 2026
@@ -32,7 +32,7 @@ order: 7
 lang: tr
 ---
 
-BatteryHealth, Apple silicon MacBook'lar için küçük bir menü çubuğu uygulaması. Şarjı senin seçtiğin sınırda (normalde %80) durduruyor ve Mac şarja takılı çalışırken pili orada tutuyor. Lityum piller saatlerce %100'de kalınca daha hızlı yıpranıyor; masada sürekli şarjda duran dizüstülerin çoğunun başına gelen de bu. Uygulamayı kendi M4 MacBook Air'im için yaptım.
+Battery Health, Apple silicon MacBook'lar için küçük bir menü çubuğu uygulaması. Şarjı senin seçtiğin sınırda (normalde %80) durduruyor ve Mac şarja takılı çalışırken pili orada tutuyor. Lityum piller saatlerce %100'de kalınca daha hızlı yıpranıyor; masada sürekli şarjda duran dizüstülerin çoğunun başına gelen de bu. Uygulamayı kendi M4 MacBook Air'im için yaptım.
 
 Sınırı, pili birkaç saniyede bir kontrol eden uygulama korumuyor. Küçük bir arka plan servisi sınırı SMC üzerinden doğrudan pilin donanım yazılımına yazıyor; uygulama da bu servisle XPC üzerinden konuşuyor. Sınırı donanım tuttuğu için Mac uykudayken ya da uygulama kapalıyken de çalışıyor. Kurulumda şifre yalnızca bir kez soruluyor.
 

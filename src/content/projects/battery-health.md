@@ -1,5 +1,5 @@
 ---
-title: "BatteryHealth"
+title: "Battery Health"
 platform: PC
 genres: ["macOS app", "Utility"]
 year: 2026
@@ -31,7 +31,7 @@ gallery:
 order: 7
 ---
 
-BatteryHealth is a small menu bar app for Apple silicon MacBooks. It stops charging at a limit you pick (80% by default) and keeps the battery there while the Mac runs on the charger. Lithium batteries wear faster when they sit at 100% for hours, and that's what happens to most laptops that live on a desk. I built it for my own M4 MacBook Air.
+Battery Health is a small menu bar app for Apple silicon MacBooks. It stops charging at a limit you pick (80% by default) and keeps the battery there while the Mac runs on the charger. Lithium batteries wear faster when they sit at 100% for hours, and that's what happens to most laptops that live on a desk. I built it for my own M4 MacBook Air.
 
 The limit isn't enforced by the app checking the battery every few seconds. A small background service writes it to the battery firmware through the SMC, and the app talks to that service over XPC. Because the firmware holds the limit, it keeps working while the Mac sleeps or the app is closed. Setting it up asks for the password once.
 
