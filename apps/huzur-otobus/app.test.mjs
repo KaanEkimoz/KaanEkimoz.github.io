@@ -90,6 +90,7 @@ test('measured travel times replace İETT minutes only for matching, fresh rows,
  const learned={checkedAt:now-30000,arrivals:[{line:'25A',iett:3,est:10,from:'plan'},{line:'25Y',iett:12,est:15,from:'gps'}],plan:{'25A':{min:6,n:9}}};
  assert.deepEqual(plain(sandbox.measured(live,learned,now).map(r=>[r.line,r.minutes,r.iett??null])),[['25A',10,3],['25Y',8,null],['25A',null,null]],'25Y differs too much from the recorder row to be the same bus');
  assert.deepEqual(plain(sandbox.measured(live,{...learned,checkedAt:now-200000},now)),plain(live),'stale recorder answer is ignored');
+ assert.deepEqual(plain(sandbox.measured(live,{...learned,checkedAt:now-120000},now).map(r=>[r.line,r.minutes])),[['25A',8],['25Y',13],['25A',null]],'a 2-minute-old answer counts those minutes off, also when matching İETT figures');
  assert.deepEqual(plain(sandbox.measured(live,null,now)),plain(live));
  assert.deepEqual(plain(sandbox.rideTimes(learned)),{'25A':6});
  sandbox.plan={'25A':{H:['23:00'],C:[],P:[]},'25Y':{H:['23:50'],C:[],P:[]}};

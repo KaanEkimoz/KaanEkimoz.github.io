@@ -17,7 +17,7 @@ Varışlar İETT’den, araç konumları bağımsız iett-middle aracısından g
 
 ## Ölçüm Worker’ı (`olcum/`)
 
-İETT’nin “x dk” tahmini o anki trafiği bilmiyor. `olcum/` klasöründeki Cloudflare Worker (`huzur-otobus-olcum`, D1 veritabanı `huzur-otobus-olcum`) dakikada bir 25A ve 25Y’nin GPS konumlarını ve İETT tahminlerini kaydeder. Her konumu sayfadaki güzergâh çizgisine oturtup durağa kalan yol mesafesini hesaplar; otobüs durağa vardığında yaklaşma boyunca her noktadan durağa gerçekte kaç dakika sürdüğünü saklar. Sarıyer yönünde ayrıca tarifedeki Hacıosman kalkışından Huzur’a varışa kadar geçen süreyi tutar.
+İETT’nin “x dk” tahmini o anki trafiği bilmiyor. `olcum/` klasöründeki Cloudflare Worker (`huzur-otobus-olcum`, D1 veritabanı `huzur-otobus-olcum`) otobüslerin çalıştığı saatlerde (05:30–00:30) iki dakikada bir 25A ve 25Y’nin GPS konumlarını ve İETT tahminlerini kaydeder. Veriler iett-middle’dan geliyor; 12 Aralık 2026’ya kadar gece gündüz dakikada bir çekiliyordu, servisin sahibi trafiğin fazla olduğunu yazınca seyreltildi. Her konumu sayfadaki güzergâh çizgisine oturtup durağa kalan yol mesafesini hesaplar; otobüs durağa vardığında yaklaşma boyunca her noktadan durağa gerçekte kaç dakika sürdüğünü saklar. Sarıyer yönünde ayrıca tarifedeki Hacıosman kalkışından Huzur’a varışa kadar geçen süreyi tutar.
 
 Sayfa `/tahmin?durak=<durak>` adresinden şunları alır:
 - Yoldaki her otobüs için, aynı gün tipinde (hafta içi, cumartesi, pazar) ve aynı saatlerde son 35 günde ölçülen süreler, son bir saatte geçen otobüslerin süreleriyle harmanlanır.

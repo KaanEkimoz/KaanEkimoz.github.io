@@ -79,6 +79,14 @@ export function clock(t) {
   return { dg: dow === 6 ? 'C' : dow === 0 ? 'P' : 'H', hour: d.getUTCHours(), min: d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60 };
 }
 
+// 25A and 25Y run from about 06:00 to midnight (no bus has passed Huzur between
+// 00:00 and 06:00 since recording began), so the recorder rests 00:30–05:30 and
+// doesn't load iett-middle for nothing.
+export function busHours(t) {
+  const m = clock(t).min;
+  return m >= 5 * 60 + 30 || m < 30;
+}
+
 // The moment a bus reached the stop between two samples, or null.
 export function crossing(prev, cur) {
   if (!(prev.rem > AT_STOP_M && cur.rem <= AT_STOP_M) || cur.t <= prev.t || cur.t - prev.t > 6 * MIN) return null;
