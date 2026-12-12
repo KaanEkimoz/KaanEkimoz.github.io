@@ -132,6 +132,29 @@ export function nextDeparture(times, now) {
   return next == null ? null : next - m;
 }
 
+// How long after its timetable departure a bus can still be on its way to each
+// stop, in minutes. Measured from the terminus to Huzur over 5-7 Dec 2026
+// (stop 114071: 17-36 min for 25A, 24-51 for 25Y; 114072 from Hacıosman: 3-25 min),
+// plus room for late departures.
+export const TRIP_MIN = { '114071': { '25A': 50, '25Y': 65 }, '114072': { '25A': 35, '25Y': 35 } };
+// Start watching this many minutes before a departure.
+const LEAD_MIN = 5;
+
+// Which stop|line pairs can have a bus on the way now, by the timetable of both
+// directions (byDir[line][direction][dayType] = ['HH:MM', ...]). Departures of
+// the day before count after midnight. Without a timetable every pair counts.
+export function activePairs(byDir, now) {
+  const all = new Set(Object.entries(STOPS).flatMap(([s, lines]) => Object.keys(lines).map((l) => s + '|' + l)));
+  if (!byDir) return all;
+  const today = clock(now), yday = clock(now - 24 * 60 * MIN), out = new Set();
+  for (const key of all) {
+    const [stop, line] = key.split('|'), dir = STOPS[stop][line], span = TRIP_MIN[stop][line];
+    const hit = (times, m) => (times ?? []).some((hhmm) => { const d = minuteOf(hhmm); return d - LEAD_MIN <= m && m <= d + span; });
+    if (hit(byDir[line]?.[dir]?.[today.dg], today.min) || hit(byDir[line]?.[dir]?.[yday.dg], today.min + 24 * 60)) out.add(key);
+  }
+  return out;
+}
+
 export const binOf = (rem) => Math.round(rem / 200);
 export function median(values) {
   if (!values.length) return null;

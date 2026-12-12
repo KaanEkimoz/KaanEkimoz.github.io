@@ -1,5 +1,5 @@
-// Huzur Otobüs recorder. Every 2 minutes while buses run it stores where the 25A and 25Y buses
-// are and what İETT predicts for the two Huzur Mahallesi stops. When a bus
+// Huzur Otobüs recorder. Every 2 minutes while a bus can be on its way (by the
+// timetable) it stores where the 25A and 25Y buses are. When a bus
 // reaches a stop it records how long it really took from each point of its
 // approach, so the page can show travel times measured at this hour of this
 // kind of day (which is where traffic shows) instead of İETT's guess.
@@ -8,7 +8,7 @@
 import page from '../../src/page.html';
 import {
   STOPS, LINES, PLAN_STOP, AT_STOP_M, START_ZONE_M, readRoutes, project, seenAt, clock, crossing,
-  tripOf, legsOf, scheduledBefore, nextDeparture, binOf, summarize, pick, estimate, busHours,
+  tripOf, legsOf, scheduledBefore, nextDeparture, binOf, summarize, pick, estimate, busHours, activePairs,
 } from './model.js';
 
 const API = 'https://iettapi.pcislocked.net/v1';
@@ -34,25 +34,31 @@ async function readMeta(env, k) {
 const putMeta = (env, k, v, at) =>
   env.DB.prepare('INSERT INTO meta (k, v, at) VALUES (?, ?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v, at = excluded.at').bind(k, JSON.stringify(v), at);
 
-// İETT timetable of the Sarıyer-side departures from Hacıosman, refreshed daily.
-async function getPlan(env, now) {
-  const old = await readMeta(env, 'plan');
+// İETT timetable of both directions of both lines, refreshed daily:
+// byDir[line][direction][dayType] = ['HH:MM', ...].
+async function getTimetable(env, now) {
+  const old = await readMeta(env, 'timetable');
   if (old && now - old.at < DAY) return old.v;
   try {
-    const plan = {};
+    const byDir = {};
     for (const line of LINES) {
       const rows = await getJSON(env, '/routes/' + line + '/schedule');
-      plan[line] = {};
-      for (const d of ['H', 'C', 'P'])
-        plan[line][d] = [...new Set(rows.filter((x) => x.direction === STOPS[PLAN_STOP][line] && x.day_type === d && /^\d\d:\d\d$/.test(x.departure_time)).map((x) => x.departure_time))].sort();
-      if (!plan[line].H.length) throw Error('empty timetable');
+      byDir[line] = {};
+      for (const dir of ['G', 'D']) {
+        byDir[line][dir] = {};
+        for (const d of ['H', 'C', 'P'])
+          byDir[line][dir][d] = [...new Set(rows.filter((x) => x.direction === dir && x.day_type === d && /^\d\d:\d\d$/.test(x.departure_time)).map((x) => x.departure_time))].sort();
+        if (!byDir[line][dir].H.length) throw Error('empty timetable');
+      }
     }
-    await putMeta(env, 'plan', plan, now).run();
-    return plan;
+    await putMeta(env, 'timetable', byDir, now).run();
+    return byDir;
   } catch {
     return old?.v ?? null;
   }
 }
+// Sarıyer side: departures from Hacıosman, plan[line][dayType].
+const planOf = (byDir) => byDir && Object.fromEntries(LINES.map((l) => [l, byDir[l][STOPS[PLAN_STOP][l]]]));
 
 // Typical figures for this day type and the hours around now, from the last 35 days.
 async function buildStats(env, now) {
@@ -84,10 +90,13 @@ function histFor(stats, stop, line, rem) {
 
 async function record(env, now) {
   const R = getRoutes(), stopIds = Object.keys(STOPS);
-  const [busRes, arrRes] = await Promise.all([
-    Promise.allSettled(LINES.map((l) => getJSON(env, '/routes/' + l + '/buses'))),
-    Promise.allSettled(stopIds.map((s) => getJSON(env, '/stops/' + s + '/arrivals'))),
-  ]);
+  // Only lines that can have a bus on its way to a Huzur stop now. İETT's own
+  // minutes aren't fetched: the page already has them, and matches our
+  // estimates to them by bus number.
+  const byDir = await getTimetable(env, now), plan = planOf(byDir), active = activePairs(byDir, now);
+  const lines = LINES.filter((l) => stopIds.some((s) => active.has(s + '|' + l)));
+  if (!lines.length) return { skipped: true };
+  const busRes = await Promise.allSettled(lines.map((l) => getJSON(env, '/routes/' + l + '/buses')));
   const all = (sql, ...a) => env.DB.prepare(sql).bind(...a).all().then((r) => r.results);
   const [recent, recentPasses] = await Promise.all([
     all('SELECT kapino, stop, line, t, rem, term FROM pos WHERE t > ?', now - 20 * MIN),
@@ -104,12 +113,12 @@ async function record(env, now) {
   const samples = [];
   busRes.forEach((res, i) => {
     if (res.status !== 'fulfilled' || !Array.isArray(res.value)) return;
-    const line = LINES[i];
+    const line = lines[i];
     for (const b of res.value) {
       const kapino = String(b.kapino ?? ''), lat = Number(b.latitude), lon = Number(b.longitude), t = seenAt(b.last_seen, now);
       if (!kapino || t == null || (b.route_code && b.route_code !== line) || !(lat > 40.9 && lat < 41.4 && lon > 28.8 && lon < 29.4)) continue;
       for (const stop of stopIds) {
-        if (STOPS[stop][line] !== b.direction_letter) continue;
+        if (STOPS[stop][line] !== b.direction_letter || !active.has(stop + '|' + line)) continue;
         const route = R[stop][line], prev = last.get(kapino + '|' + stop);
         const recentPrev = prev && t >= prev.t && t - prev.t <= 6 * MIN && prev.rem > -300;
         const p = project(route, [lat, lon], recentPrev ? route.stopS - prev.rem : null);
@@ -118,24 +127,10 @@ async function record(env, now) {
     }
   });
 
-  // İETT's own predictions, kept so its error can be measured.
-  const preds = [];
-  arrRes.forEach((res, i) => {
-    if (res.status !== 'fulfilled' || !Array.isArray(res.value)) return;
-    const stop = stopIds[i];
-    for (const a of res.value)
-      if (STOPS[stop][a.route_code] && a.kapino && Number.isInteger(a.eta_minutes) && a.eta_minutes <= 90)
-        preds.push({ stop, line: a.route_code, kapino: String(a.kapino), eta: a.eta_minutes });
-  });
-
-  const writes = [
-    ...samples.map((s) => env.DB.prepare('INSERT OR IGNORE INTO pos (kapino, stop, line, t, rem, term) VALUES (?, ?, ?, ?, ?, ?)').bind(s.kapino, s.stop, s.line, s.t, s.rem, s.term)),
-    ...preds.map((p) => env.DB.prepare('INSERT OR IGNORE INTO pred (stop, line, kapino, t, eta) VALUES (?, ?, ?, ?, ?)').bind(p.stop, p.line, p.kapino, now, p.eta)),
-  ];
-  if (writes.length) await env.DB.batch(writes);
+  if (samples.length)
+    await env.DB.batch(samples.map((s) => env.DB.prepare('INSERT OR IGNORE INTO pos (kapino, stop, line, t, rem, term) VALUES (?, ?, ?, ?, ?, ?)').bind(s.kapino, s.stop, s.line, s.t, s.rem, s.term)));
 
   // Buses that reached a stop since the last sample.
-  const plan = await getPlan(env, now);
   for (const s of samples) {
     const k = s.kapino + '|' + s.stop, prev = last.get(k);
     if (!prev || passedRecently.has(k)) continue;
@@ -154,11 +149,6 @@ async function record(env, now) {
       const sched = scheduledBefore(plan[s.line]?.[c.dg], passT);
       if (sched) out.push(env.DB.prepare('INSERT INTO lag (line, dg, hour, dep, lag, pass_t) VALUES (?, ?, ?, ?, ?, ?)').bind(s.line, c.dg, Number(sched.dep.slice(0, 2)), sched.dep, sched.lag, passT));
     }
-    const said = await all('SELECT t, eta FROM pred WHERE kapino = ? AND stop = ? AND t BETWEEN ? AND ?', s.kapino, s.stop, (trip[0]?.t ?? passT) - MIN, passT);
-    for (const p of said) {
-      const pc = clock(p.t);
-      out.push(env.DB.prepare('INSERT INTO iett_err (stop, line, dg, hour, eta, actual, t) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(s.stop, s.line, pc.dg, pc.hour, p.eta, Math.round(((passT - p.t) / MIN) * 100) / 100, p.t));
-    }
     await env.DB.batch(out);
   }
 
@@ -172,19 +162,20 @@ async function record(env, now) {
   const fresh = await all('SELECT stop, line, rem, mins FROM leg WHERE pass_t > ?', now - HOUR);
   const latest = { checkedAt: now, stops: {} };
   for (const stop of stopIds) {
-    const arrivals = preds.filter((p) => p.stop === stop).map((p) => {
-      const s = samples.find((x) => x.kapino === p.kapino && x.stop === stop);
+    // One row per bus still on its way, keyed by its fleet number (kapino),
+    // which the page also gets from İETT's arrivals list.
+    const arrivals = samples.filter((s) => s.stop === stop && s.rem > AT_STOP_M).map((s) => {
       let est = null, from = null;
-      if (s && !s.term) {
-        const recentMins = fresh.filter((g) => g.stop === stop && g.line === p.line && Math.abs(g.rem - s.rem) <= Math.max(150, 0.15 * s.rem)).map((g) => g.mins);
-        est = estimate({ hist: histFor(stats, stop, p.line, s.rem), recent: recentMins, ageMin: (now - s.t) / MIN });
+      if (!s.term) {
+        const recentMins = fresh.filter((g) => g.stop === stop && g.line === s.line && Math.abs(g.rem - s.rem) <= Math.max(150, 0.15 * s.rem)).map((g) => g.mins);
+        est = estimate({ hist: histFor(stats, stop, s.line, s.rem), recent: recentMins, ageMin: (now - s.t) / MIN });
         if (est != null) from = 'gps';
-      } else if (s && stop === PLAN_STOP && plan) {
-        const lag = pick(stats.lag, stats.lagAll, p.line), wait = nextDeparture(plan[p.line]?.[clock(now).dg], now);
+      } else if (stop === PLAN_STOP && plan) {
+        const lag = pick(stats.lag, stats.lagAll, s.line), wait = nextDeparture(plan[s.line]?.[clock(now).dg], now);
         if (lag && wait != null && wait <= 40) { est = Math.max(0, Math.round(wait + lag.m)); from = 'plan'; }
       }
-      return { line: p.line, iett: p.eta, est, from };
-    }).sort((a, b) => (a.est ?? a.iett) - (b.est ?? b.iett));
+      return { line: s.line, bus: s.kapino, est, from };
+    }).filter((a) => a.est != null).sort((a, b) => a.est - b.est);
     latest.stops[stop] = { arrivals };
   }
   const plans = {};
@@ -207,7 +198,7 @@ async function record(env, now) {
     );
   }
   await env.DB.batch(meta);
-  return { samples: samples.length, preds: preds.length };
+  return { samples: samples.length };
 }
 
 function respond(req, body, status = 200) {
