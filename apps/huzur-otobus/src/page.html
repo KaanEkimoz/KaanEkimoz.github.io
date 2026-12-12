@@ -188,7 +188,7 @@ function destinationLabel(raw){const v=String(raw||'').split(/\s+[-–—]\s+/).
 function liveArrivals(rows){
  if(!Array.isArray(rows))throw Error('unexpected arrivals');
  return rows.filter(x=>LIVE_LINES.includes(x.route_code)&&(x.eta_minutes==null||Number(x.eta_minutes)<=90))
-  .map(x=>({line:x.route_code,destination:destinationLabel(x.destination),minutes:Number.isFinite(Number(x.eta_minutes))&&x.eta_minutes!==null?Math.max(0,Math.round(Number(x.eta_minutes))):null}))
+  .map(x=>({line:x.route_code,bus:x.kapino?String(x.kapino):null,destination:destinationLabel(x.destination),minutes:Number.isFinite(Number(x.eta_minutes))&&x.eta_minutes!==null?Math.max(0,Math.round(Number(x.eta_minutes))):null}))
   .sort((a,b)=>(a.minutes??999)-(b.minutes??999));
 }
 function liveBuses(rows,line,stop,now=Date.now()){
@@ -284,19 +284,17 @@ async function loadPlan(){
   if(current&&selected===PLAN_STOP)render();
  }catch{}
 }
-// The recorder's list holds İETT's minutes (iett) and ours (est) per bus. Pair
-// each live row with the recorder's row of the same line and nearly the same
-// İETT figure; a stale or missing answer leaves İETT's minutes as they are.
+// The recorder's list holds our minutes (est) per bus, keyed by the bus's fleet
+// number, which İETT's arrivals list carries too. A stale or missing answer
+// leaves İETT's minutes as they are.
 function measured(live,learned,now=Date.now()){
  if(!learned?.checkedAt||now-learned.checkedAt>180000)return live;
  // The recorder runs every 2 minutes, so its figures can be up to 2 minutes old: count that time off.
- const gone=Math.max(0,(now-learned.checkedAt)/60000), off=(x,r)=>Math.abs(x.iett-gone-r.minutes);
- const pool=(learned.arrivals??[]).filter(x=>Number.isInteger(x.est)), used=new Set();
+ const gone=Math.max(0,(now-learned.checkedAt)/60000), byBus=new Map();
+ for(const x of learned.arrivals??[])if(x.bus&&Number.isInteger(x.est))byBus.set(x.line+'|'+x.bus,x.est);
  return live.map(r=>{
-  if(!Number.isInteger(r.minutes))return r;
-  let best=-1;pool.forEach((x,i)=>{if(!used.has(i)&&x.line===r.line&&off(x,r)<=2&&(best<0||off(x,r)<off(pool[best],r)))best=i});
-  if(best<0)return r;used.add(best);
-  return {...r,minutes:Math.max(0,Math.round(pool[best].est-gone)),iett:r.minutes};
+  if(!Number.isInteger(r.minutes)||!r.bus||!byBus.has(r.line+'|'+r.bus))return r;
+  return {...r,minutes:Math.max(0,Math.round(byBus.get(r.line+'|'+r.bus)-gone)),iett:r.minutes};
  });
 }
 function rideTimes(learned){const out={};for(const [line,x] of Object.entries(learned?.plan??{}))if(Number.isInteger(x.min)&&x.min>0&&x.min<30)out[line]=x.min;return out}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   readRoutes, project, seenAt, clock, crossing, tripOf, legsOf, scheduledBefore, nextDeparture,
-  summarize, pick, estimate, binOf, START_ZONE_M, busHours,
+  summarize, pick, estimate, binOf, START_ZONE_M, busHours, activePairs,
 } from './src/model.js';
 
 const routes = readRoutes(readFileSync(new URL('../src/page.html', import.meta.url), 'utf8'));
@@ -117,4 +117,18 @@ test('recorder rests from 00:30 to 05:30 Istanbul time', () => {
   assert.equal(busHours(at('2026-12-12T05:29:00')), false);
   assert.equal(busHours(at('2026-12-12T05:30:00')), true);
   assert.equal(busHours(at('2026-12-12T23:50:00')), true);
+});
+
+test('the timetable decides which stops and lines are watched', () => {
+  const byDir = {
+    '25A': { G: { H: ['10:00'], C: [], P: [] }, D: { H: ['23:50'], C: [], P: [] } },
+    '25Y': { G: { H: [], C: [], P: [] }, D: { H: [], C: [], P: [] } },
+  };
+  const on = (iso) => [...activePairs(byDir, at(iso))].sort();
+  assert.deepEqual(on('2026-12-07T09:54:00'), [], 'more than 5 minutes before the departure');
+  assert.deepEqual(on('2026-12-07T09:56:00'), ['114071|25A']);
+  assert.deepEqual(on('2026-12-07T10:50:00'), ['114071|25A'], 'still within 50 minutes');
+  assert.deepEqual(on('2026-12-07T10:51:00'), []);
+  assert.deepEqual(on('2026-12-08T00:20:00'), ['114072|25A'], 'yesterday\'s 23:50 departure after midnight');
+  assert.equal(activePairs(null, at('2026-12-07T03:00:00')).size, 4, 'no timetable: watch everything');
 });
