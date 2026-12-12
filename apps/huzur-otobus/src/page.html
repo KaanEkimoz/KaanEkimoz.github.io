@@ -289,12 +289,14 @@ async function loadPlan(){
 // İETT figure; a stale or missing answer leaves İETT's minutes as they are.
 function measured(live,learned,now=Date.now()){
  if(!learned?.checkedAt||now-learned.checkedAt>180000)return live;
+ // The recorder runs every 2 minutes, so its figures can be up to 2 minutes old: count that time off.
+ const gone=Math.max(0,(now-learned.checkedAt)/60000), off=(x,r)=>Math.abs(x.iett-gone-r.minutes);
  const pool=(learned.arrivals??[]).filter(x=>Number.isInteger(x.est)), used=new Set();
  return live.map(r=>{
   if(!Number.isInteger(r.minutes))return r;
-  let best=-1;pool.forEach((x,i)=>{if(!used.has(i)&&x.line===r.line&&Math.abs(x.iett-r.minutes)<=2&&(best<0||Math.abs(x.iett-r.minutes)<Math.abs(pool[best].iett-r.minutes)))best=i});
+  let best=-1;pool.forEach((x,i)=>{if(!used.has(i)&&x.line===r.line&&off(x,r)<=2&&(best<0||off(x,r)<off(pool[best],r)))best=i});
   if(best<0)return r;used.add(best);
-  return {...r,minutes:pool[best].est,iett:r.minutes};
+  return {...r,minutes:Math.max(0,Math.round(pool[best].est-gone)),iett:r.minutes};
  });
 }
 function rideTimes(learned){const out={};for(const [line,x] of Object.entries(learned?.plan??{}))if(Number.isInteger(x.min)&&x.min>0&&x.min<30)out[line]=x.min;return out}

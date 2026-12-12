@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   readRoutes, project, seenAt, clock, crossing, tripOf, legsOf, scheduledBefore, nextDeparture,
-  summarize, pick, estimate, binOf, START_ZONE_M,
+  summarize, pick, estimate, binOf, START_ZONE_M, busHours,
 } from './src/model.js';
 
 const routes = readRoutes(readFileSync(new URL('../src/page.html', import.meta.url), 'utf8'));
@@ -108,4 +108,13 @@ test('the loop at Hacıosman Metro: a bus waiting there is at the start of the r
   assert.ok(project(route, [41.13993, 29.03138]).s < START_ZONE_M);
   assert.ok(project(route, [41.13993, 29.03138], 60).s < START_ZONE_M, 'a minute after being at the start');
   assert.ok(project(route, [41.13918, 29.03247], 30).s > 500, 'leaving the loop');
+});
+
+test('recorder rests from 00:30 to 05:30 Istanbul time', () => {
+  assert.equal(busHours(at('2026-12-12T00:29:00')), true);
+  assert.equal(busHours(at('2026-12-12T00:30:00')), false);
+  assert.equal(busHours(at('2026-12-12T03:00:00')), false);
+  assert.equal(busHours(at('2026-12-12T05:29:00')), false);
+  assert.equal(busHours(at('2026-12-12T05:30:00')), true);
+  assert.equal(busHours(at('2026-12-12T23:50:00')), true);
 });

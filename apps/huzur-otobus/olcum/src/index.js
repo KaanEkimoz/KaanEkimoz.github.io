@@ -1,4 +1,4 @@
-// Huzur Otobüs recorder. Every minute it stores where the 25A and 25Y buses
+// Huzur Otobüs recorder. Every 2 minutes while buses run it stores where the 25A and 25Y buses
 // are and what İETT predicts for the two Huzur Mahallesi stops. When a bus
 // reaches a stop it records how long it really took from each point of its
 // approach, so the page can show travel times measured at this hour of this
@@ -8,7 +8,7 @@
 import page from '../../src/page.html';
 import {
   STOPS, LINES, PLAN_STOP, AT_STOP_M, START_ZONE_M, readRoutes, project, seenAt, clock, crossing,
-  tripOf, legsOf, scheduledBefore, nextDeparture, binOf, summarize, pick, estimate,
+  tripOf, legsOf, scheduledBefore, nextDeparture, binOf, summarize, pick, estimate, busHours,
 } from './model.js';
 
 const API = 'https://iettapi.pcislocked.net/v1';
@@ -223,7 +223,8 @@ function respond(req, body, status = 200) {
 let cached = null;
 export default {
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(record(env, Date.now()));
+    const now = Date.now();
+    if (busHours(now)) ctx.waitUntil(record(env, now));
   },
   async fetch(req, env) {
     const u = new URL(req.url);
