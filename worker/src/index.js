@@ -1,3 +1,5 @@
+import { DurableObject } from 'cloudflare:workers';
+
 /**
  * kaanusta.dev chat proxy — Cloudflare Worker.
  *
@@ -9,9 +11,12 @@
  * A chat request carries the conversation's `messages` plus choices from
  * the allowlists below (model, effort, web, code, project). The Worker
  * builds the real request (max_tokens, system prompt, tools, fallbacks)
- * and runs the turn: it streams Anthropic's SSE to the page unchanged
+ * and runs the turn in a Durable Object (ChatTurn), so it goes on when
+ * the page drops off: it streams Anthropic's SSE to the page unchanged
  * while reading it, answers memory tool calls itself, resumes paused
- * turns, and finally sends one extra `usage_summary` event.
+ * turns, lets the API compact a context that grows too long, and finally
+ * sends `usage_summary` and `turn_end` events. The page can reconnect to a
+ * running or finished turn and get the events it missed.
  *
  * Secrets (set with `wrangler secret put`, never in code):
  *   ANTHROPIC_API_KEY  — Anthropic Console key
@@ -27,10 +32,14 @@
  * Bindings (wrangler.toml):
  *   DB                 — D1 database (schema in migrations/)
  *   RATE_LIMITER       — Workers Rate Limiting binding, keyed per client IP
+ *   FILES              — R2 bucket with viewer copies of uploads
+ *   TURNS              — Durable Object namespace of ChatTurn (one per turn)
  *
  * Routes (all need the password):
  *   GET    /auth                 → { user }
- *   POST   /                     → chat turn (SSE)
+ *   POST   /                     → chat turn (SSE; first event `turn` names it)
+ *   GET    /turns/<id>?from=<n>  → the turn's events from the n-th on (reconnect)
+ *   DELETE /turns/<id>           → stop a running turn
  *   POST   /title                → { title } for a new conversation (Haiku)
  *   POST   /compact              → { summary } of older messages (Sonnet)
  *   POST   /files[?keep=1]       → upload one attachment (raw body)
@@ -209,6 +218,8 @@ const MEMORY_PROMPT_CHARS = 8_000; // memory shown up front in the system prompt
 const ROUTES = [
   ['GET', /^\/auth$/, 'auth'],
   ['POST', /^\/$/, 'chat'],
+  ['GET', /^\/turns\/([\w-]{8,64})$/, 'turnEvents'],
+  ['DELETE', /^\/turns\/([\w-]{8,64})$/, 'stopTurn'],
   ['POST', /^\/title$/, 'title'],
   ['POST', /^\/compact$/, 'compact'],
   ['POST', /^\/files$/, 'upload'],
@@ -285,8 +296,12 @@ export default {
       case 'chat': {
         const parsed = await readChatRequest(request, user, env);
         if (parsed.error) return json({ error: parsed.error }, parsed.status, cors);
-        return runTurn(parsed, user, env, ctx, cors);
+        return startTurn(parsed, user, env, cors);
       }
+      case 'turnEvents':
+        return turnEvents(user, param, url, env, cors);
+      case 'stopTurn':
+        return stopTurn(user, param, env, cors);
       case 'title':
         return makeTitle(request, user, env, ctx, cors);
       case 'compact':
@@ -557,8 +572,256 @@ async function slideNotes(user, fileId, env) {
 }
 
 // ─── The turn ──────────────────────────────────────────────────────────────
+//
+// A turn runs inside its own Durable Object (ChatTurn), not in the request
+// that asked for it, so it keeps going when the page loses its connection
+// (phones cut streams when the app leaves the foreground). The object keeps
+// every event it sent; the page reconnects with GET /turns/<id>?from=<n>
+// and gets what it missed, then the rest live. The first event names the
+// turn, the last one (`turn_end`) says it is over.
 
-async function runTurn(req, user, env, ctx, cors) {
+// Kept after the turn ends so a page that was away can still collect it.
+const TURN_KEEP_MS = 60 * 60 * 1000;
+// Stored events are written in batches of about this size.
+const TURN_BATCH_BYTES = 100_000;
+// Server-side compaction: once a request's input passes this, the API
+// summarizes the earlier part of the conversation inside the same request,
+// so a long task never runs out of context (and later rounds cost less).
+const COMPACT_BETA = 'compact-2026-01-12';
+const COMPACT_TRIGGER_TOKENS = 150_000;
+
+function turnStub(env, user, id) {
+  return env.TURNS.get(env.TURNS.idFromName(`${user}:${id}`));
+}
+
+// The Worker side of POST /, GET and DELETE /turns/<id>: hand over to the
+// turn's object and add CORS to its answer.
+async function startTurn(req, user, env, cors) {
+  const id = crypto.randomUUID();
+  const res = await turnStub(env, user, id).fetch('https://turn/start', {
+    method: 'POST',
+    body: JSON.stringify({ req, user, id }),
+  });
+  return withCors(res, cors);
+}
+
+async function turnEvents(user, id, url, env, cors) {
+  const from = Math.max(0, Number(url.searchParams.get('from')) || 0);
+  return withCors(await turnStub(env, user, id).fetch(`https://turn/events?from=${from}`), cors);
+}
+
+async function stopTurn(user, id, env, cors) {
+  await turnStub(env, user, id).fetch('https://turn/stop', { method: 'POST' });
+  return new Response(null, { status: 204, headers: cors });
+}
+
+function withCors(res, cors) {
+  const headers = new Headers(res.headers);
+  for (const [k, v] of Object.entries(cors)) headers.set(k, v);
+  return new Response(res.body, { status: res.status, headers });
+}
+
+const SSE_HEADERS = { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform' };
+
+export class ChatTurn extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.events = null; // every event sent, as SSE text without the blank line
+    this.running = false;
+    this.done = false;
+    this.stopped = false;
+    this.reader = null; // the upstream stream being read, so Stop can cut it
+    this.subs = new Set();
+    this.batch = [];
+    this.batchBytes = 0;
+    this.batchNo = 0;
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === '/start') return this.start(await request.json());
+    if (url.pathname === '/events') return this.tail(Number(url.searchParams.get('from')) || 0);
+    if (url.pathname === '/stop') {
+      this.stopped = true;
+      await this.reader?.cancel().catch(() => {});
+      return new Response(null, { status: 204 });
+    }
+    return new Response('Not found', { status: 404 });
+  }
+
+  // Cleanup, and the end of a turn whose object was evicted mid-way.
+  async alarm() {
+    if (this.running) {
+      await this.ctx.storage.setAlarm(Date.now() + TURN_KEEP_MS);
+      return;
+    }
+    await this.ctx.storage.deleteAll();
+  }
+
+  async start({ req, user, id }) {
+    this.events = [];
+    this.running = true;
+    await this.ctx.storage.put('meta', { state: 'running', id });
+    await this.ctx.storage.setAlarm(Date.now() + 6 * TURN_KEEP_MS);
+
+    let turn;
+    try {
+      turn = await openTurn(req, user, this.env);
+    } catch (err) {
+      console.error('Turn setup failed:', err);
+      turn = { error: 'İstek işlenemedi.', status: 500 };
+    }
+    if (turn.error) {
+      this.running = false;
+      await this.ctx.storage.deleteAll();
+      return json({ error: turn.error }, turn.status);
+    }
+    this.emit(sseEvent('turn', { type: 'turn', id }));
+    this.ctx.waitUntil(this.run(turn, req, user));
+    return this.tail(0);
+  }
+
+  // The events from `from` on, then live ones until the turn ends.
+  async tail(from) {
+    if (this.events === null) await this.restore();
+    if (this.events === null) return json({ error: 'Bu yanıt artık yok.' }, 404);
+    const { readable, writable } = new TransformStream();
+    const writer = writable.getWriter();
+    const encoder = new TextEncoder();
+    const sub = {
+      write: (text) => writer.write(encoder.encode(`${text}\n\n`)).catch(() => this.subs.delete(sub)),
+      close: () => writer.close().catch(() => {}),
+    };
+    for (const text of this.events.slice(from)) sub.write(text);
+    if (this.done) sub.close();
+    else this.subs.add(sub);
+    return new Response(readable, { status: 200, headers: SSE_HEADERS });
+  }
+
+  // A fresh copy of this object (after an eviction or restart): load what
+  // was stored. A turn still marked running here has lost its loop, so it
+  // is closed with an error instead of waiting forever.
+  async restore() {
+    const meta = await this.ctx.storage.get('meta');
+    if (!meta) return;
+    const batches = await this.ctx.storage.list({ prefix: 'b:' });
+    this.events = [];
+    for (const [, part] of batches) this.events.push(...part);
+    this.batchNo = batches.size;
+    if (meta.state === 'running') {
+      this.emit(sseEvent('error', { type: 'error', error: { type: 'turn_lost', message: 'turn lost' } }));
+      await this.finish();
+    } else {
+      this.done = true;
+    }
+  }
+
+  emit(text) {
+    this.events.push(text);
+    for (const sub of this.subs) sub.write(text);
+    this.batch.push(text);
+    this.batchBytes += text.length;
+    if (this.batchBytes >= TURN_BATCH_BYTES) this.flush();
+  }
+
+  flush() {
+    if (!this.batch.length) return;
+    this.ctx.storage.put(`b:${String(this.batchNo++).padStart(6, '0')}`, this.batch);
+    this.batch = [];
+    this.batchBytes = 0;
+  }
+
+  async finish() {
+    this.emit(sseEvent('turn_end', { type: 'turn_end' }));
+    this.flush();
+    this.running = false;
+    this.done = true;
+    await this.ctx.storage.put('meta', { state: 'done' });
+    await this.ctx.storage.setAlarm(Date.now() + TURN_KEEP_MS);
+    for (const sub of this.subs) sub.close();
+    this.subs.clear();
+  }
+
+  async run(turn, req, user) {
+    const { body, headers, memoryOn, memoryScope } = turn;
+    let upstream = turn.upstream;
+    const env = this.env;
+    const totals = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, searches: 0, cost: 0, context: 0, model: req.model };
+    const outputs = [];
+    let containerId = req.containerId;
+    let unfinished = false; // the last round still wanted to go on
+    const flushTimer = setInterval(() => this.flush(), 2000);
+    try {
+      for (let round = 0; round < MAX_ROUNDS && !this.stopped; round++) {
+        if (round > 0) {
+          const next = await requestRound(body, headers);
+          upstream = next.res;
+          if (!upstream.ok) {
+            console.error(`Anthropic round ${round} ${upstream.status}: ${next.detail.slice(0, 500)}`);
+            const type = tooLong(upstream.status, next.detail)
+              ? 'context_full'
+              : upstream.status === 429 || upstream.status === 529
+                ? 'overloaded_error'
+                : 'api_error';
+            this.emit(sseEvent('error', { type: 'error', error: { type, message: 'round failed' } }));
+            unfinished = false;
+            break;
+          }
+        }
+
+        this.reader = upstream.body.getReader();
+        const message = await relay(this.reader, (text) => this.emit(text));
+        this.reader = null;
+        addUsage(totals, message);
+        containerId = message.containerId ?? containerId;
+        for (const id of message.outputIds) if (!outputs.includes(id)) outputs.push(id);
+        if (this.stopped) break;
+
+        const content = echoable(message.content);
+        unfinished = message.stopReason === 'tool_use' || message.stopReason === 'pause_turn';
+        if (message.stopReason === 'tool_use') {
+          const results = [];
+          for (const block of content) {
+            if (block.type !== 'tool_use') continue;
+            const result =
+              block.name === 'memory' && memoryOn
+                ? await runMemory(user, block.input ?? {}, env, memoryScope)
+                : { text: `Error: unknown tool ${block.name}`, error: true };
+            results.push({ type: 'tool_result', tool_use_id: block.id, content: result.text, ...(result.error ? { is_error: true } : {}) });
+          }
+          if (!results.length) {
+            unfinished = false;
+            break;
+          }
+          body.messages = [...body.messages, { role: 'assistant', content }, { role: 'user', content: results }];
+        } else if (message.stopReason === 'pause_turn') {
+          body.messages = [...body.messages, { role: 'assistant', content }];
+        } else {
+          break;
+        }
+        if (containerId && req.code) body.container = containerId;
+      }
+
+      if (unfinished && !this.stopped) {
+        console.error(`Turn stopped after ${MAX_ROUNDS} rounds.`);
+        this.emit(sseEvent('turn_limit', { type: 'turn_limit', rounds: MAX_ROUNDS }));
+      }
+      const files = await recordOutputs(user, outputs, env);
+      this.emit(sseEvent('usage_summary', { type: 'usage_summary', ...totals, containerId, files }));
+      await recordUsage(user, totals, env);
+    } catch (err) {
+      console.error('Turn failed:', err);
+      this.emit(sseEvent('error', { type: 'error', error: { type: 'api_error', message: 'turn failed' } }));
+    } finally {
+      clearInterval(flushTimer);
+      await this.finish();
+    }
+  }
+}
+
+// Builds the request and makes the first call, whose failure the page sees
+// as an HTTP error. Returns { error, status } or what the loop needs.
+async function openTurn(req, user, env) {
   const settings = await loadSettings(user, env);
   const memoryOn = settings.memory && !!env.DB;
   const memoryScope = req.project?.id ?? null;
@@ -581,130 +844,69 @@ async function runTurn(req, user, env, ctx, cors) {
     // Cache the conversation prefix so a long chat (or an attached PDF)
     // isn't billed at full price again on every turn.
     cache_control: { type: 'ephemeral' },
+    context_management: { edits: [{ type: 'compact_20260112', trigger: { type: 'input_tokens', value: COMPACT_TRIGGER_TOKENS } }] },
     stream: true,
   };
   if (tools.length) body.tools = tools;
   if (req.containerId && req.code) body.container = req.containerId;
+  const betas = [COMPACT_BETA];
+  if (MODELS[req.model].fallback) {
+    body.fallbacks = 'default';
+    betas.push(FALLBACK_BETA);
+  }
   const headers = {
     'x-api-key': env.ANTHROPIC_API_KEY,
     'anthropic-version': ANTHROPIC_VERSION,
     'content-type': 'application/json',
-  };
-  if (MODELS[req.model].fallback) {
-    body.fallbacks = 'default';
-    headers['anthropic-beta'] = FALLBACK_BETA;
-  }
-
-  // The first request decides the HTTP status the page sees; later rounds
-  // report problems inside the stream.
-  let upstream = await callAnthropic(body, headers);
-  if (upstream.status === 400 && body.container) {
-    // The saved container may have expired; start a fresh one.
-    delete body.container;
-    upstream = await callAnthropic(body, headers);
-  }
-  if (!upstream.ok) {
-    const detail = await upstream.text().catch(() => '');
-    console.error(`Anthropic ${upstream.status}: ${detail.slice(0, 500)}`);
-    if (tooLong(upstream.status, detail)) return json({ error: CONTEXT_FULL_MSG }, 413, cors);
-    return json(...upstreamError(upstream.status), cors);
-  }
-
-  const { readable, writable } = new TransformStream();
-  const writer = writable.getWriter();
-  const encoder = new TextEncoder();
-  const totals = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, searches: 0, cost: 0, context: 0, model: req.model };
-  const outputs = [];
-  let containerId = req.containerId;
-  let clientGone = false;
-  let unfinished = false; // the last round still wanted to go on
-
-  const send = async (bytes) => {
-    if (clientGone) return;
-    try {
-      await writer.write(bytes);
-    } catch {
-      clientGone = true;
-    }
+    'anthropic-beta': betas.join(','),
   };
 
-  ctx.waitUntil(
-    (async () => {
-      try {
-        for (let round = 0; round < MAX_ROUNDS && !clientGone; round++) {
-          if (round > 0) {
-            upstream = await callAnthropic(body, headers);
-            if (!upstream.ok) {
-              const detail = await upstream.text().catch(() => '');
-              console.error(`Anthropic round ${round} ${upstream.status}: ${detail.slice(0, 500)}`);
-              const type = tooLong(upstream.status, detail)
-                ? 'context_full'
-                : upstream.status === 429 || upstream.status === 529
-                  ? 'overloaded_error'
-                  : 'api_error';
-              await send(encoder.encode(sseEvent('error', { type: 'error', error: { type, message: 'round failed' } })));
-              unfinished = false;
-              break;
-            }
-          }
-
-          const message = await relay(upstream.body, send, () => clientGone);
-          addUsage(totals, message);
-          containerId = message.containerId ?? containerId;
-          for (const id of message.outputIds) if (!outputs.includes(id)) outputs.push(id);
-
-          const content = echoable(message.content);
-          unfinished = message.stopReason === 'tool_use' || message.stopReason === 'pause_turn';
-          if (message.stopReason === 'tool_use') {
-            const results = [];
-            for (const block of content) {
-              if (block.type !== 'tool_use') continue;
-              const result =
-                block.name === 'memory' && memoryOn
-                  ? await runMemory(user, block.input ?? {}, env, memoryScope)
-                  : { text: `Error: unknown tool ${block.name}`, error: true };
-              results.push({ type: 'tool_result', tool_use_id: block.id, content: result.text, ...(result.error ? { is_error: true } : {}) });
-            }
-            if (!results.length) {
-              unfinished = false;
-              break;
-            }
-            body.messages = [...body.messages, { role: 'assistant', content }, { role: 'user', content: results }];
-          } else if (message.stopReason === 'pause_turn') {
-            body.messages = [...body.messages, { role: 'assistant', content }];
-          } else {
-            break;
-          }
-          if (containerId && req.code) body.container = containerId;
-        }
-
-        if (unfinished && !clientGone) {
-          console.error(`Turn stopped after ${MAX_ROUNDS} rounds.`);
-          await send(encoder.encode(sseEvent('turn_limit', { type: 'turn_limit', rounds: MAX_ROUNDS })));
-        }
-        const files = await recordOutputs(user, outputs, env);
-        await send(encoder.encode(sseEvent('usage_summary', { type: 'usage_summary', ...totals, containerId, files })));
-        await recordUsage(user, totals, env);
-      } catch (err) {
-        console.error('Turn failed:', err);
-        await send(encoder.encode(sseEvent('error', { type: 'error', error: { type: 'api_error', message: 'turn failed' } })));
-      } finally {
-        try {
-          await writer.close();
-        } catch {}
-      }
-    })(),
-  );
-
-  return new Response(readable, {
-    status: 200,
-    headers: {
-      ...cors,
-      'Content-Type': 'text/event-stream; charset=utf-8',
-      'Cache-Control': 'no-cache, no-transform',
-    },
-  });
+  const first = await requestRound(body, headers);
+  if (!first.res.ok) {
+    console.error(`Anthropic ${first.res.status}: ${first.detail.slice(0, 500)}`);
+    if (tooLong(first.res.status, first.detail)) return { error: CONTEXT_FULL_MSG, status: 413 };
+    const [err, status] = upstreamError(first.res.status);
+    return { error: err.error, status };
+  }
+  return { upstream: first.res, body, headers, memoryOn, memoryScope };
 }
+
+// One request, with the retries a 400 can call for: an expired code
+// container is dropped; if the API turns compaction down, the turn goes on
+// without it; and once compaction has run, thinking blocks from before it
+// may no longer pass the API's history check, so they are left out.
+// Returns { res, detail } (detail = error text when !res.ok).
+async function requestRound(body, headers) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const res = await callAnthropic(body, headers);
+    if (res.ok) return { res, detail: '' };
+    const detail = await res.text().catch(() => '');
+    if (res.status !== 400) return { res, detail };
+    if (body.context_management && /compact|context_management/i.test(detail)) {
+      console.error(`Compaction refused, going on without it: ${detail.slice(0, 300)}`);
+      delete body.context_management;
+      headers['anthropic-beta'] = headers['anthropic-beta']
+        .split(',')
+        .filter((b) => b !== COMPACT_BETA)
+        .join(',');
+      if (!headers['anthropic-beta']) delete headers['anthropic-beta'];
+    } else if (/thinking/i.test(detail) && hasCompaction(body.messages) && hasThinking(body.messages)) {
+      body.messages = body.messages.map((m) =>
+        Array.isArray(m.content) ? { ...m, content: m.content.filter((b) => b.type !== 'thinking' && b.type !== 'redacted_thinking') } : m,
+      );
+    } else if (body.container) {
+      // The saved container may have expired; start a fresh one.
+      delete body.container;
+    } else {
+      return { res: new Response(detail, { status: res.status }), detail };
+    }
+  }
+  return { res: new Response('{}', { status: 400 }), detail: 'too many retries' };
+}
+
+const hasCompaction = (messages) => messages.some((m) => Array.isArray(m.content) && m.content.some((b) => b.type === 'compaction'));
+const hasThinking = (messages) =>
+  messages.some((m) => Array.isArray(m.content) && m.content.some((b) => b.type === 'thinking' || b.type === 'redacted_thinking'));
 
 function callAnthropic(body, headers) {
   return fetch(ANTHROPIC_URL, { method: 'POST', headers, body: JSON.stringify(body) }).catch((err) => {
@@ -713,29 +915,29 @@ function callAnthropic(body, headers) {
   });
 }
 
-// Copies one upstream SSE stream to the page byte for byte, and rebuilds
-// the message from it on the side (content blocks, stop reason, usage).
-async function relay(stream, send, stopped) {
-  const reader = stream.getReader();
+// Passes each SSE event of one upstream stream on (as text, unchanged) and
+// rebuilds the message from it on the side (content blocks, stop reason,
+// usage). Only events with JSON data go on, the same ones the page counts.
+async function relay(reader, emit) {
   const decoder = new TextDecoder();
   const msg = { content: [], stopReason: null, model: null, usage: {}, containerId: null, outputIds: [] };
   const partial = new Map(); // index → partial tool input JSON
   let buffer = '';
 
   while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    await send(value);
-    if (stopped()) {
-      await reader.cancel().catch(() => {});
-      break;
+    let chunk;
+    try {
+      chunk = await reader.read();
+    } catch {
+      break; // cancelled by Stop, or the connection dropped
     }
-    buffer += decoder.decode(value, { stream: true });
+    if (chunk.done) break;
+    buffer += decoder.decode(chunk.value, { stream: true }).replace(/\r\n/g, '\n');
     let sep;
     while ((sep = buffer.indexOf('\n\n')) !== -1) {
-      const chunk = buffer.slice(0, sep);
+      const text = buffer.slice(0, sep);
       buffer = buffer.slice(sep + 2);
-      const line = chunk.split('\n').find((l) => l.startsWith('data:'));
+      const line = text.split('\n').find((l) => l.startsWith('data:'));
       if (!line) continue;
       let event;
       try {
@@ -743,6 +945,7 @@ async function relay(stream, send, stopped) {
       } catch {
         continue;
       }
+      emit(text);
       applyEvent(msg, partial, event);
     }
   }
@@ -774,6 +977,7 @@ function applyEvent(msg, partial, event) {
       else if (d.type === 'signature_delta') block.signature = d.signature;
       else if (d.type === 'input_json_delta') partial.set(event.index, (partial.get(event.index) ?? '') + d.partial_json);
       else if (d.type === 'citations_delta') (block.citations ??= []).push(d.citation);
+      else if (d.type === 'compaction_delta') block.content = d.content;
       break;
     }
     case 'content_block_stop':
@@ -811,15 +1015,22 @@ function addUsage(totals, message) {
   const input = u.input_tokens ?? 0;
   const cacheRead = u.cache_read_input_tokens ?? 0;
   const cacheWrite = u.cache_creation_input_tokens ?? 0;
-  const output = u.output_tokens ?? 0;
+  let output = u.output_tokens ?? 0;
+  // Compaction runs inside the request and is reported apart.
+  let compactIn = 0;
+  for (const it of u.iterations ?? []) {
+    if (it?.type !== 'compaction') continue;
+    compactIn += it.input_tokens ?? 0;
+    output += it.output_tokens ?? 0;
+  }
   const searches = u.server_tool_use?.web_search_requests ?? 0;
-  totals.input += input;
+  totals.input += input + compactIn;
   totals.cacheRead += cacheRead;
   totals.cacheWrite += cacheWrite;
   totals.output += output;
   totals.searches += searches;
-  totals.cost += priceOf(model, { input, cacheRead, cacheWrite, output }) + searches * WEB_SEARCH_PRICE;
-  totals.context = input + cacheRead + cacheWrite + output;
+  totals.cost += priceOf(model, { input: input + compactIn, cacheRead, cacheWrite, output }) + searches * WEB_SEARCH_PRICE;
+  totals.context = input + cacheRead + cacheWrite + (u.output_tokens ?? 0);
   totals.model = model;
 }
 

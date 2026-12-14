@@ -23,6 +23,8 @@ saklanır ve cihazlar arasında eşitlenir.
 | Seçilebilir modeller / güç seviyeleri | `src/index.js` → `MODELS`, `EFFORTS` | Sayfadaki liste `src/lib/constants.ts`'te; ikisini birlikte güncelle |
 | `max_tokens`, system prompt | `src/index.js` → `EFFORTS` (32K / 64K / 128K), `MAX_ROUNDS` (60) | İstemci değiştiremez; tur sınırı dolunca sayfa "devam et" notu gösterir |
 | Dosya ekleri | `src/index.js` → `UPLOAD_TYPES`, `MAX_UPLOAD_BYTES` | Görsel (JPEG/PNG/GIF/WebP), PDF, düz metin, Office; en fazla 95 MB (Worker dosyayı belleğe almadan akıtır; Cloudflare'in istek sınırı 100 MB, Files API'ninki 500 MB); 90 gün sonra otomatik silinir |
+| Tur çalıştırıcısı | `wrangler.toml` → `[[durable_objects.bindings]]` `TURNS` (`ChatTurn`) | Her tur kendi Durable Object'inde koşar; sayfa kapansa ya da bağlantı kopsa da sürer. İlk olay `turn` (id), son olay `turn_end`. Sayfa `GET /turns/<id>?from=<n>` ile kaçırdığı olaylardan devam eder, Durdur `DELETE /turns/<id>` gönderir. Biten tur 1 saat saklanır |
+| Bağlam sıkıştırma | `src/index.js` → `COMPACT_TRIGGER_TOKENS` (150K), beta `compact-2026-01-12` | Bir istek 150K token'ı geçince API eski kısmı aynı istek içinde özetler; uzun görevler bağlam dolmadan sürer. API reddederse tur sıkıştırmasız devam eder |
 | Mesaj sayısı / boyut sınırları | `src/index.js` → `MAX_*` | 200 mesaj, mesaj başına 30k, toplam 400k karakter; mesaj başına 5, toplam 30 ek |
 
 ## İlk kurulum

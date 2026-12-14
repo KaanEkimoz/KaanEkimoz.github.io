@@ -2233,6 +2233,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
         renderMeter();
         renderProjectLabel();
         scrollToBottom(true);
+        if (!streaming) queueMicrotask(resumePending);
       }
 
       function renderMeter() {
@@ -3178,7 +3179,9 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
       // Streams one reply for the conversation as it stands. `draft` is the
       // message just sent: if nothing comes back it's taken out again and put
       // back in the composer. Regenerate passes null and keeps the history.
-      async function respond(convo: Convo, draft: { text: string; attachments: Attachment[] } | null) {
+      // `resume` = the id of a turn this device started but didn't see end
+      // (the page was closed or reloaded): its events are fetched again.
+      async function respond(convo: Convo, draft: { text: string; attachments: Attachment[] } | null, resume?: string) {
         const msg: Message = { role: 'assistant', content: '' };
         const view = assistantView(msg);
         view.setTyping();
@@ -3188,6 +3191,11 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
         const controller = new AbortController();
         streaming = controller;
         setStreaming(true);
+        // The turn runs on the server on its own; Stop has to end it there.
+        let turnId: string | null = resume ?? null;
+        controller.signal.addEventListener('abort', () => {
+          if (turnId) void api(`/turns/${turnId}`, { method: 'DELETE' }).catch(() => {});
+        });
 
         let stopReason: string | null = null;
         let turnLimit = false;
@@ -3229,8 +3237,13 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
         };
 
         try {
-          await flushAppState(); // Claude reads the latest page state
-          const res = await fetch(CHAT_WORKER_URL, {
+          if (!resume) await flushAppState(); // Claude reads the latest page state
+          const res = resume
+            ? await fetch(`${CHAT_WORKER_URL}/turns/${resume}?from=0`, {
+                headers: { Authorization: authHeader(getToken()) },
+                signal: controller.signal,
+              })
+            : await fetch(CHAT_WORKER_URL, {
             method: 'POST',
             headers: { Authorization: authHeader(getToken()), 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -3255,7 +3268,11 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
           } else if (!res.ok || !res.body) {
             failure = await errorMessage(res);
           } else {
-            for await (const event of readSSE(res.body)) {
+            const turn = turnStream(res.body, controller.signal, resume ?? null, (id) => {
+              turnId = id;
+              setPendingTurn(convo.id, id);
+            });
+            for await (const event of turn) {
               const block = event.content_block;
               const delta = event.delta;
               if (event.type === 'message_start') {
@@ -3264,6 +3281,8 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
                 if (block?.type === 'server_tool_use' || block?.type === 'tool_use') {
                   tools.set(event.index, { name: block.name, json: '' });
                   if (live[block.name]) view.setStatus([...stepsText(), live[block.name]].join(' · '));
+                } else if (block?.type === 'compaction') {
+                  view.setStatus([...stepsText(), '🗜️ Bağlam özetleniyor…'].join(' · '));
                 } else if (block?.type === 'web_search_tool_result' && Array.isArray(block.content)) {
                   block.content.forEach((r: Source) => addSource(results, r));
                 } else if (block?.type === 'text' && msg.content && !msg.content.endsWith('\n')) {
@@ -3320,16 +3339,19 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
                     ? 'Servis şu an çok yoğun. Birazdan tekrar dene.'
                     : event.error?.type === 'context_full'
                       ? 'Sohbet, modelin bir seferde okuyabileceğinden uzun oldu. Yeni bir sohbet başlat ya da büyük ekleri çıkar.'
-                      : 'Yanıt alınırken bir hata oluştu.';
+                      : event.error?.type === 'turn_lost'
+                        ? 'Yanıt sunucuda yarıda kaldı. Tekrar dene.'
+                        : 'Yanıt alınırken bir hata oluştu.';
               }
             }
           }
         } catch (err) {
           if ((err as Error).name !== 'AbortError') {
-            failure = 'Bağlantı koptu. Tekrar dene.';
+            failure = (err as Error).message === 'gone' ? 'Bu yanıt artık sunucuda yok. Tekrar dene.' : 'Bağlantı koptu. Tekrar dene.';
             dropped = true;
           }
         } finally {
+          setPendingTurn(convo.id, null);
           streaming = null;
           setStreaming(false);
           cancelAnimationFrame(frame);
@@ -3744,6 +3766,106 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
       });
 
       // Parse a text/event-stream body into JSON event objects.
+      // A turn's events, reconnecting when the stream drops before the
+      // closing `turn_end` (a phone sleeping, a network switch): it waits
+      // until the page is visible again, then asks for the events after the
+      // last one it got. The `turn` and `turn_end` events stay in here.
+      async function* turnStream(
+        first: ReadableStream<Uint8Array>,
+        signal: AbortSignal,
+        knownId: string | null,
+        onId: (id: string) => void,
+      ): AsyncGenerator<any, void, unknown> {
+        let id = knownId;
+        let seen = 0; // events received, the server counts the same way
+        let body: ReadableStream<Uint8Array> | null = first;
+        let tries = 0;
+        while (true) {
+          if (body) {
+            try {
+              for await (const event of readSSE(body)) {
+                seen += 1;
+                tries = 0;
+                if (event.type === 'turn') {
+                  if (!id && typeof event.id === 'string') onId((id = event.id));
+                } else if (event.type === 'turn_end') {
+                  return;
+                } else {
+                  yield event;
+                }
+              }
+              if (!id) return; // an older Worker: the stream's end is the turn's end
+            } catch (err) {
+              if (signal.aborted) throw err;
+            }
+          }
+          if (!id) throw new Error('lost'); // dropped before the turn was named
+          if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+          if (++tries > 12) throw new Error('lost');
+          await waitToRetry(tries, signal);
+          body = null;
+          try {
+            const res: Response = await fetch(`${CHAT_WORKER_URL}/turns/${id}?from=${seen}`, {
+              headers: { Authorization: authHeader(getToken()) },
+              signal,
+            });
+            if (res.status === 404) throw new Error('gone');
+            if (res.ok && res.body) body = res.body;
+          } catch (err) {
+            if (signal.aborted || (err as Error).message === 'gone') throw err;
+          }
+        }
+      }
+
+      // Backs off a little, and while the page is hidden waits for it to come
+      // back (a hidden phone page can't keep a connection open anyway).
+      async function waitToRetry(tries: number, signal: AbortSignal) {
+        await new Promise<void>((resolve) => {
+          const done = () => {
+            clearTimeout(timer);
+            signal.removeEventListener('abort', done);
+            resolve();
+          };
+          const timer = setTimeout(done, Math.min(1000 * 2 ** (tries - 1), 10_000));
+          signal.addEventListener('abort', done);
+        });
+        while (document.visibilityState !== 'visible' && !signal.aborted) {
+          await new Promise<void>((resolve) => {
+            const done = () => {
+              document.removeEventListener('visibilitychange', done);
+              signal.removeEventListener('abort', done);
+              resolve();
+            };
+            document.addEventListener('visibilitychange', done);
+            signal.addEventListener('abort', done);
+          });
+        }
+        if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+      }
+
+      // Turns this device started and hasn't seen end, per conversation, so
+      // a reload (or the phone dropping the page) can pick the reply up.
+      const KEY_PENDING = 'fx-chat-pending';
+      const PENDING_MAX_AGE_MS = 50 * 60 * 1000; // the server keeps a finished turn for an hour
+      function setPendingTurn(convoId: string, turnId: string | null) {
+        const all = load<Record<string, { id: string; at: number }>>(KEY_PENDING, {});
+        if (turnId) all[convoId] = { id: turnId, at: Date.now() };
+        else delete all[convoId];
+        save(KEY_PENDING, all);
+      }
+      function resumePending() {
+        const c = active();
+        if (!c?.messages || streaming || !getToken()) return;
+        const all = load<Record<string, { id: string; at: number }>>(KEY_PENDING, {});
+        const p = all[c.id];
+        if (!p) return;
+        if (Date.now() - p.at > PENDING_MAX_AGE_MS || c.messages[c.messages.length - 1]?.role !== 'user') {
+          setPendingTurn(c.id, null);
+          return;
+        }
+        void respond(c, null, p.id);
+      }
+
       async function* readSSE(body: ReadableStream<Uint8Array>) {
         // Cast: TS's DOM lib types TextDecoderStream's input too narrowly.
         const reader = body.pipeThrough(new TextDecoderStream() as TransformStream<Uint8Array, string>).getReader();

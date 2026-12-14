@@ -42,3 +42,13 @@ bucket_name = "kaanusta-chat-files"
 
 [observability]
 enabled = true
+
+# Each chat turn runs in its own Durable Object, so it survives the page
+# losing its connection; the page reconnects to it (GET /turns/<id>).
+[[durable_objects.bindings]]
+name = "TURNS"
+class_name = "ChatTurn"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatTurn"]
