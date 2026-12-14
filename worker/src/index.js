@@ -91,13 +91,14 @@ const PRICES = {
 const WEB_SEARCH_PRICE = 0.01; // $10 per 1,000 searches
 
 // Effort levels the page may pick, each with its reply ceiling. All three
-// models think before answering and the thinking counts against
-// max_tokens, so deeper effort gets more room. A ceiling, not a charge —
-// you only pay for what's used.
+// models think before answering, and thinking, code and text written in one
+// response (server tools loop inside it) all count against max_tokens. An
+// 8K ceiling cut long code tasks off mid-way, so even low effort gets a lot
+// of room. A ceiling, not a charge: you only pay for what's used.
 const EFFORTS = {
-  low: 8192,
-  medium: 16000,
-  high: 32000,
+  low: 32000,
+  medium: 64000,
+  high: 128000,
 };
 const DEFAULT_EFFORT = 'low';
 
@@ -129,8 +130,8 @@ const CODE_TOOL = { type: 'code_execution_20250825', name: 'code_execution' };
 const MEMORY_TOOL = { type: 'memory_20250818', name: 'memory' };
 
 // One turn may take several requests: memory calls and paused server-tool
-// loops each need another round.
-const MAX_ROUNDS = 25;
+// loops each need another round. When this runs out the page says so.
+const MAX_ROUNDS = 60;
 
 // Small side jobs.
 const TITLE_MODEL = 'claude-haiku-5-5';
@@ -152,7 +153,14 @@ const UPLOAD_TYPES = {
   'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'container',
 };
 const BLOCK_TYPES = { image: 'image', document: 'document', container: 'container_upload' };
-const MAX_UPLOAD_BYTES = 30 * 1024 * 1024;
+// Uploads stream through the Worker (never buffered), so the cap sits just
+// under Cloudflare's 100 MB request-body limit. The Files API takes 500 MB.
+const MAX_UPLOAD_MB = 95;
+const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
+// A pptx is unzipped in memory for its slide text; larger ones skip that.
+const MAX_SLIDE_PARSE_BYTES = 30 * 1024 * 1024;
+// The viewer's PDF-link proxy buffers the download.
+const MAX_PDF_PROXY_BYTES = 30 * 1024 * 1024;
 // Uploads can't be read back from the Files API, so the page's viewer reads
 // a copy in R2. Chat copies expire with a bucket rule on chat/ (90 days,
 // like the files); new copies stop at the cap, inside R2's 10 GB free tier.
@@ -598,6 +606,7 @@ async function runTurn(req, user, env, ctx, cors) {
   if (!upstream.ok) {
     const detail = await upstream.text().catch(() => '');
     console.error(`Anthropic ${upstream.status}: ${detail.slice(0, 500)}`);
+    if (tooLong(upstream.status, detail)) return json({ error: CONTEXT_FULL_MSG }, 413, cors);
     return json(...upstreamError(upstream.status), cors);
   }
 
@@ -608,6 +617,7 @@ async function runTurn(req, user, env, ctx, cors) {
   const outputs = [];
   let containerId = req.containerId;
   let clientGone = false;
+  let unfinished = false; // the last round still wanted to go on
 
   const send = async (bytes) => {
     if (clientGone) return;
@@ -627,7 +637,13 @@ async function runTurn(req, user, env, ctx, cors) {
             if (!upstream.ok) {
               const detail = await upstream.text().catch(() => '');
               console.error(`Anthropic round ${round} ${upstream.status}: ${detail.slice(0, 500)}`);
-              await send(encoder.encode(sseEvent('error', { type: 'error', error: { type: 'api_error', message: 'round failed' } })));
+              const type = tooLong(upstream.status, detail)
+                ? 'context_full'
+                : upstream.status === 429 || upstream.status === 529
+                  ? 'overloaded_error'
+                  : 'api_error';
+              await send(encoder.encode(sseEvent('error', { type: 'error', error: { type, message: 'round failed' } })));
+              unfinished = false;
               break;
             }
           }
@@ -638,6 +654,7 @@ async function runTurn(req, user, env, ctx, cors) {
           for (const id of message.outputIds) if (!outputs.includes(id)) outputs.push(id);
 
           const content = echoable(message.content);
+          unfinished = message.stopReason === 'tool_use' || message.stopReason === 'pause_turn';
           if (message.stopReason === 'tool_use') {
             const results = [];
             for (const block of content) {
@@ -648,7 +665,10 @@ async function runTurn(req, user, env, ctx, cors) {
                   : { text: `Error: unknown tool ${block.name}`, error: true };
               results.push({ type: 'tool_result', tool_use_id: block.id, content: result.text, ...(result.error ? { is_error: true } : {}) });
             }
-            if (!results.length) break;
+            if (!results.length) {
+              unfinished = false;
+              break;
+            }
             body.messages = [...body.messages, { role: 'assistant', content }, { role: 'user', content: results }];
           } else if (message.stopReason === 'pause_turn') {
             body.messages = [...body.messages, { role: 'assistant', content }];
@@ -658,6 +678,10 @@ async function runTurn(req, user, env, ctx, cors) {
           if (containerId && req.code) body.container = containerId;
         }
 
+        if (unfinished && !clientGone) {
+          console.error(`Turn stopped after ${MAX_ROUNDS} rounds.`);
+          await send(encoder.encode(sseEvent('turn_limit', { type: 'turn_limit', rounds: MAX_ROUNDS })));
+        }
         const files = await recordOutputs(user, outputs, env);
         await send(encoder.encode(sseEvent('usage_summary', { type: 'usage_summary', ...totals, containerId, files })));
         await recordUsage(user, totals, env);
@@ -807,6 +831,14 @@ function priceOf(model, t) {
 
 function sseEvent(name, data) {
   return `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+}
+
+const CONTEXT_FULL_MSG = 'Sohbet, modelin bir seferde okuyabileceğinden uzun oldu. Yeni bir sohbet başlat ya da büyük ekleri çıkar.';
+
+// Anthropic answers an over-long prompt with 400 (or 413 for a huge body).
+function tooLong(status, detail) {
+  if (status === 413) return true;
+  return status === 400 && /prompt is too long|context window|too many (input )?tokens|exceeds? the (maximum|context)/i.test(detail);
 }
 
 function upstreamError(status) {
@@ -1489,43 +1521,67 @@ async function uploadFile(request, url, user, env, cors) {
   if (!kind) {
     return json({ error: 'Bu dosya türü desteklenmiyor.' }, 415, cors);
   }
-  const declared = Number(request.headers.get('Content-Length') ?? 0);
-  if (declared > MAX_UPLOAD_BYTES) {
-    return json({ error: 'Dosya çok büyük (en fazla 30 MB).' }, 413, cors);
+  // The file is streamed, never held in memory, so its size must be known
+  // up front (browsers always send Content-Length for a Blob body).
+  const size = Number(request.headers.get('Content-Length'));
+  if (!request.body || !Number.isSafeInteger(size) || size < 0) {
+    return json({ error: 'Dosya boyutu okunamadı.' }, 411, cors);
+  }
+  if (size === 0) return json({ error: 'Dosya boş.' }, 400, cors);
+  if (size > MAX_UPLOAD_BYTES) {
+    return json({ error: `Dosya çok büyük (en fazla ${MAX_UPLOAD_MB} MB).` }, 413, cors);
   }
 
-  const blob = await request.blob();
-  if (blob.size === 0) return json({ error: 'Dosya boş.' }, 400, cors);
-  if (blob.size > MAX_UPLOAD_BYTES) {
-    return json({ error: 'Dosya çok büyük (en fazla 30 MB).' }, 413, cors);
-  }
+  const keep = url.searchParams.get('keep') === '1';
+  const name = safeFileName(request.headers.get('X-File-Name'), type);
+  const fields = keep ? [] : [['expires_in_seconds', String(FILE_TTL_SECONDS)]];
 
-  const form = new FormData();
-  form.append('file', new File([blob], safeFileName(request.headers.get('X-File-Name'), type), { type }));
-  if (url.searchParams.get('keep') !== '1') form.append('expires_in_seconds', String(FILE_TTL_SECONDS));
+  // Viewable files go to R2 first under a temporary key, then stream from
+  // there to the Files API; the copy is renamed once the file id is known.
+  // Anything else (or a full bucket) streams straight through.
+  const tmp = (await wantsCopy(type, size, env)) ? `tmp/${crypto.randomUUID()}` : null;
+  let source = request.body;
+  if (tmp) {
+    try {
+      await env.FILES.put(tmp, fixedLength(request.body, size), { httpMetadata: { contentType: type } });
+      source = (await env.FILES.get(tmp)).body;
+    } catch (err) {
+      console.error('R2 temp copy failed:', err);
+      await env.FILES.delete(tmp).catch(() => {});
+      return json({ error: 'Dosya yüklenemedi.' }, 502, cors);
+    }
+  }
 
   let upstream;
   try {
+    const form = multipartStream(source, size, name, type, fields);
     upstream = await fetch(ANTHROPIC_FILES_URL, {
       method: 'POST',
-      headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': ANTHROPIC_VERSION },
-      body: form,
+      headers: {
+        'x-api-key': env.ANTHROPIC_API_KEY,
+        'anthropic-version': ANTHROPIC_VERSION,
+        'content-type': form.contentType,
+      },
+      body: form.body,
     });
   } catch (err) {
     console.error('Files upload failed:', err);
+    if (tmp) await env.FILES.delete(tmp).catch(() => {});
     return json({ error: 'Dosya yüklenemedi.' }, 502, cors);
   }
   if (!upstream.ok) {
     const detail = await upstream.text().catch(() => '');
     console.error(`Files ${upstream.status}: ${detail.slice(0, 500)}`);
+    if (tmp) await env.FILES.delete(tmp).catch(() => {});
     return json(...upstreamError(upstream.status), cors);
   }
 
   const file = await upstream.json();
-  const keep = url.searchParams.get('keep') === '1';
   const key = `${keep ? 'project' : 'chat'}/${user}/${file.id}`;
-  await storeCopy(key, blob, type, env);
-  if (type === PPTX_TYPE) await storeSlideText(key, blob, env);
+  if (tmp) {
+    await moveCopy(tmp, key, type, env);
+    if (type === PPTX_TYPE && size <= MAX_SLIDE_PARSE_BYTES) await storeSlideText(key, env);
+  }
   return json(
     { ref: await signRef(file.id, kind, env), kind, expiresAt: file.expires_at ?? null },
     200,
@@ -1533,9 +1589,46 @@ async function uploadFile(request, url, user, env, cors) {
   );
 }
 
-// A failed copy never fails the upload: Claude still gets the file.
-async function storeCopy(key, blob, type, env) {
-  if (!env.FILES || !VIEWABLE_TYPES.test(type)) return;
+// A stream that must carry exactly `size` bytes, so R2 and fetch know the
+// length in advance (and a short or long body fails instead of passing).
+function fixedLength(stream, size) {
+  const { readable, writable } = new FixedLengthStream(size);
+  stream.pipeTo(writable).catch(() => {});
+  return readable;
+}
+
+// multipart/form-data built around a file stream, with a fixed length.
+function multipartStream(fileStream, size, name, type, fields) {
+  const boundary = `----kaanusta${crypto.randomUUID().replaceAll('-', '')}`;
+  const enc = new TextEncoder();
+  let head = '';
+  for (const [k, v] of fields) head += `--${boundary}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`;
+  head += `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${name}"\r\nContent-Type: ${type}\r\n\r\n`;
+  const pre = enc.encode(head);
+  const post = enc.encode(`\r\n--${boundary}--\r\n`);
+  const { readable, writable } = new FixedLengthStream(pre.length + size + post.length);
+  (async () => {
+    const writer = writable.getWriter();
+    try {
+      await writer.write(pre);
+      const reader = fileStream.getReader();
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        await writer.write(value);
+      }
+      await writer.write(post);
+      await writer.close();
+    } catch (err) {
+      await writer.abort(err).catch(() => {});
+    }
+  })();
+  return { body: readable, contentType: `multipart/form-data; boundary=${boundary}` };
+}
+
+// Whether to keep a viewer copy: viewable type, R2 bound, room under the cap.
+async function wantsCopy(type, size, env) {
+  if (!env.FILES || !VIEWABLE_TYPES.test(type)) return false;
   try {
     let used = 0;
     let cursor;
@@ -1544,20 +1637,34 @@ async function storeCopy(key, blob, type, env) {
       used += page.objects.reduce((sum, o) => sum + o.size, 0);
       cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
-    if (used + blob.size > MAX_STORED_BYTES) {
-      console.error(`R2 cap reached (${used} bytes); no copy of ${key}.`);
-      return;
+    if (used + size > MAX_STORED_BYTES) {
+      console.error(`R2 cap reached (${used} bytes); no copy.`);
+      return false;
     }
-    await env.FILES.put(key, blob, { httpMetadata: { contentType: type } });
+    return true;
   } catch (err) {
-    console.error('R2 copy failed:', err);
+    console.error('R2 list failed:', err);
+    return false;
   }
 }
 
-async function storeSlideText(key, blob, env) {
+// A failed copy never fails the upload: Claude still gets the file.
+async function moveCopy(tmp, key, type, env) {
   try {
-    const text = await slideText(await blob.arrayBuffer());
-    if (text) await env.FILES?.put(`${key}.txt`, text, { httpMetadata: { contentType: 'text/plain; charset=utf-8' } });
+    const object = await env.FILES.get(tmp);
+    if (object) await env.FILES.put(key, object.body, { httpMetadata: { contentType: type } });
+  } catch (err) {
+    console.error('R2 copy failed:', err);
+  }
+  await env.FILES.delete(tmp).catch(() => {});
+}
+
+async function storeSlideText(key, env) {
+  try {
+    const object = await env.FILES.get(key);
+    if (!object) return;
+    const text = await slideText(await object.arrayBuffer());
+    if (text) await env.FILES.put(`${key}.txt`, text, { httpMetadata: { contentType: 'text/plain; charset=utf-8' } });
   } catch (err) {
     console.error('Slide text failed:', err);
   }
@@ -1675,11 +1782,11 @@ async function fetchPdf(target, cors) {
     return json({ error: 'PDF indirilemedi.' }, 502, cors);
   }
   if (!res.ok) return json({ error: 'PDF indirilemedi; site izin vermiyor olabilir.' }, 502, cors);
-  if (Number(res.headers.get('Content-Length') ?? 0) > MAX_UPLOAD_BYTES) {
+  if (Number(res.headers.get('Content-Length') ?? 0) > MAX_PDF_PROXY_BYTES) {
     return json({ error: 'PDF çok büyük (en fazla 30 MB).' }, 413, cors);
   }
   const body = await res.arrayBuffer();
-  if (body.byteLength > MAX_UPLOAD_BYTES) return json({ error: 'PDF çok büyük (en fazla 30 MB).' }, 413, cors);
+  if (body.byteLength > MAX_PDF_PROXY_BYTES) return json({ error: 'PDF çok büyük (en fazla 30 MB).' }, 413, cors);
   if (new TextDecoder().decode(body.slice(0, 5)) !== '%PDF-') {
     return json({ error: 'Bağlantı bir PDF döndürmedi.' }, 415, cors);
   }

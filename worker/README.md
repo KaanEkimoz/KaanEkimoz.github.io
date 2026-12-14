@@ -21,8 +21,8 @@ saklanır ve cihazlar arasında eşitlenir.
 | `ALLOWED_ORIGINS` | `wrangler.toml` → `[vars]` | CORS listesi |
 | Rate limit | `wrangler.toml` → `[[ratelimits]]` | IP başına 60 istek / 60 sn |
 | Seçilebilir modeller / güç seviyeleri | `src/index.js` → `MODELS`, `EFFORTS` | Sayfadaki liste `src/lib/constants.ts`'te; ikisini birlikte güncelle |
-| `max_tokens`, system prompt | `src/index.js` | İstemci değiştiremez |
-| Dosya ekleri | `src/index.js` → `UPLOAD_TYPES`, `MAX_UPLOAD_BYTES` | Görsel (JPEG/PNG/GIF/WebP), PDF, düz metin; en fazla 30 MB; 90 gün sonra otomatik silinir |
+| `max_tokens`, system prompt | `src/index.js` → `EFFORTS` (32K / 64K / 128K), `MAX_ROUNDS` (60) | İstemci değiştiremez; tur sınırı dolunca sayfa "devam et" notu gösterir |
+| Dosya ekleri | `src/index.js` → `UPLOAD_TYPES`, `MAX_UPLOAD_BYTES` | Görsel (JPEG/PNG/GIF/WebP), PDF, düz metin, Office; en fazla 95 MB (Worker dosyayı belleğe almadan akıtır; Cloudflare'in istek sınırı 100 MB, Files API'ninki 500 MB); 90 gün sonra otomatik silinir |
 | Mesaj sayısı / boyut sınırları | `src/index.js` → `MAX_*` | 200 mesaj, mesaj başına 30k, toplam 400k karakter; mesaj başına 5, toplam 30 ek |
 
 ## İlk kurulum
@@ -119,7 +119,7 @@ Yeni bir `migrations/000N_*.sql` eklendiğinde aynı komut yalnızca eksik olanl
 
 ## Dosya ekleri
 
-- Files API yüklenen dosyayı geri vermediği için görüntüleyici R2'deki kopyayı okur (`kaanusta-chat-files`, PDF, görsel, düz metin, pptx). Sohbet kopyaları (`chat/`) bucket kuralıyla 90 günde silinir, proje kopyaları (`project/`) proje silinince gider.
+- Files API yüklenen dosyayı geri vermediği için görüntüleyici R2'deki kopyayı okur (`kaanusta-chat-files`, PDF, görsel, düz metin, pptx). Sohbet kopyaları (`chat/`) bucket kuralıyla 90 günde silinir, proje kopyaları (`project/`) proje silinince gider. Yükleme sırasında dosya önce `tmp/` altına yazılır, Files API'ye oradan akar ve kopyası kalıcı anahtara taşınır; yarıda kalan `tmp/` nesnelerini 1 günlük bucket kuralı siler.
 - Bir pptx yüklenince Worker slayt metinlerini ve konuşmacı notlarını sunum sırasıyla çıkarır, kopyanın yanına `<anahtar>.txt` olarak koyar. Claude her turda bu metni belge olarak, dosyanın kendisini de kod sandbox'ında alır. Bu özellikten önce yüklenen sunumlarda metin ve kopya yok.
 - Cloudflare'de R2 için sert harcama tavanı yok, bütçe uyarısı yalnızca e-posta atar. Bu yüzden Worker toplam 9 GB'ı (`MAX_STORED_BYTES`) aşınca yeni kopya almaz; dosya Claude'a yine gider, sadece panelde açılmaz.
 
