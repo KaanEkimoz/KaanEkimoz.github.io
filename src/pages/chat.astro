@@ -485,7 +485,8 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
       const MIGRATE_MSG = 'Sohbet geçmişi artık hesabına kaydediliyor. Bu cihazdaki sohbetleri kendi hesabına taşımak için kendi parolanı gir.';
       const MAX_CONVOS = 200;
       const MAX_ATTACHMENTS = 20; // per message
-      const MAX_FILE_BYTES = 30 * 1024 * 1024;
+      const MAX_FILE_MB = 95; // the Worker streams uploads; Cloudflare caps a request at 100 MB
+      const MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024;
       const MAX_TEXT_BYTES = 512 * 1024; // ~130k tokens, re-sent every turn
       const IMAGE_MAX_SIDE = 2048; // the API downsizes larger images anyway
       const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
@@ -3189,6 +3190,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
         setStreaming(true);
 
         let stopReason: string | null = null;
+        let turnLimit = false;
         let failure = '';
         let dropped = false;
         let frame = 0;
@@ -3310,11 +3312,15 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
                 if (Array.isArray(event.files) && event.files.length) msg.files = event.files;
                 if (event.containerId) convo.containerId = event.containerId;
                 if (event.context) convo.context = event.context;
+              } else if (event.type === 'turn_limit') {
+                turnLimit = true;
               } else if (event.type === 'error') {
                 failure =
                   event.error?.type === 'overloaded_error'
                     ? 'Servis şu an çok yoğun. Birazdan tekrar dene.'
-                    : 'Yanıt alınırken bir hata oluştu.';
+                    : event.error?.type === 'context_full'
+                      ? 'Sohbet, modelin bir seferde okuyabileceğinden uzun oldu. Yeni bir sohbet başlat ya da büyük ekleri çıkar.'
+                      : 'Yanıt alınırken bir hata oluştu.';
               }
             }
           }
@@ -3342,6 +3348,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
           if (controller.signal.aborted) last.append(noteEl('Durduruldu.'));
           else if (stopReason === 'max_tokens') last.append(noteEl('Yanıt uzunluk sınırına ulaştı ve kesildi. Gücü artırıp yeniden oluşturabilirsin.'));
           else if (stopReason === 'refusal') last.append(noteEl('Yanıtın devamı engellendi.'));
+          else if (turnLimit) last.append(noteEl('Görev çok adım sürdü ve burada durdu. "Devam et" yazarsan kaldığı yerden sürdürür.'));
           if (failure) last.append(noteEl(failure, 'error'));
           if (!convo.titled) void nameConvo(convo);
           refreshUsage();
@@ -3527,7 +3534,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
           body = await drawScaled(file, IMAGE_MAX_SIDE, 0.85);
           type = 'image/jpeg';
         }
-        if (body.size > MAX_FILE_BYTES) throw new Error('En fazla 30 MB');
+        if (body.size > MAX_FILE_BYTES) throw new Error(`En fazla ${MAX_FILE_MB} MB`);
         if (!getToken()) throw new Error('Önce parolayı gir');
         const res = await api(`/files${keep ? '?keep=1' : ''}`, {
           method: 'POST',
@@ -3552,7 +3559,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
           const p: Pending = { id: crypto.randomUUID(), name: file.name || 'dosya', status: 'uploading' };
           pending.push(p);
           if (!info) Object.assign(p, { status: 'error', error: 'Desteklenmeyen tür' });
-          else if (file.size > MAX_FILE_BYTES && info.kind !== 'image') Object.assign(p, { status: 'error', error: 'En fazla 30 MB' });
+          else if (file.size > MAX_FILE_BYTES && info.kind !== 'image') Object.assign(p, { status: 'error', error: `En fazla ${MAX_FILE_MB} MB` });
           else void uploadPending(p, file, info);
         }
         renderTray();
