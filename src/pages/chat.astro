@@ -5025,6 +5025,13 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
       transition: none;
     }
   }
+  /* In a chat that has started, the project shows in the top bar and the
+     panel; the picker above the composer is only for a new chat. Its
+     "Düzenle" is gone too: the panel's Talimatlar row has one. */
+  .chat-main:not(.is-empty) .composer-inner > .composer-project,
+  #project-edit-btn {
+    display: none !important;
+  }
   .composer-under[hidden] {
     display: none !important;
   }
