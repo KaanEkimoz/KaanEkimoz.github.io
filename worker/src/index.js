@@ -1141,7 +1141,12 @@ function systemPrompt({ name, instructions }, req, memory, apps) {
   }
   if (memory) {
     parts.push(
-      'You have a memory tool. Save durable things about the person that will help in later chats (preferences, ongoing plans, important facts they share), keep the files short and organized, and update or delete what becomes outdated. Never store passwords, ID numbers or financial details.',
+      [
+        'You have a memory tool. It has two kinds of notes; keep them apart.',
+        `- General notes (files directly in /memories, never under ${PROJECT_MEMORY_DIR}/): only about the person. Who they are, how they like answers, how they want questions, quizzes and exam prep made, their study habits, ongoing plans in their life, and the people they mention. Keep this to one or two short files (for example /memories/kisi.md) and merge into them instead of adding new files.`,
+        `- Project notes (under ${PROJECT_MEMORY_DIR}/<project id>/): everything about a course or project, such as topics covered, question banks, quiz results and progress, which files were translated or summarized. In a project chat, write these in that project's folder.`,
+        'Outside a project, do not save course material in the general notes; save only what tells you about the person. Update or delete notes that become outdated. Never store passwords, ID numbers or financial details.',
+      ].join('\n'),
     );
     let snapshot = memory.map((f) => `<file path="${f.path}">\n${f.content}\n</file>`).join('\n');
     if (snapshot.length > MEMORY_PROMPT_CHARS) snapshot = `${snapshot.slice(0, MEMORY_PROMPT_CHARS)}\n…(truncated; view the files for the rest)`;

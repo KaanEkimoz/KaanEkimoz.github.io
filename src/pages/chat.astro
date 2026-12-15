@@ -76,10 +76,6 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
             <span class="sr-only">Sohbetlerde ara</span>
             <input id="convo-search" type="search" placeholder="Ara" autocomplete="off" />
           </label>
-          <button id="memory-btn" type="button" class="nav-item">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6c0 2.2 1.2 3.6 2 4.5.6.7 1 1.5 1 2.5h6c0-1 .4-1.8 1-2.5.8-.9 2-2.3 2-4.5a6 6 0 0 0-6-6zM9.5 19h5M10.5 22h3" /></svg>
-            <span>Hafıza</span>
-          </button>
           <button id="apps-btn" type="button" class="nav-item">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
             <span>Uygulamalar</span>
@@ -277,10 +273,11 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
           <label class="switch-row">
             <span>
               <span class="switch-label">Hafıza</span>
-              <small>Claude seninle ilgili önemli şeyleri not alır, sonraki sohbetlerde hatırlar. Notları menüdeki "Hafıza"dan görüp silebilirsin.</small>
+              <small>Claude seni tanımak için not alır: tercihlerin, soruları ve sınav hazırlığını nasıl istediğin, bahsettiğin kişiler. Derse ait notlar o projenin panelinde durur.</small>
             </span>
             <input id="settings-memory" type="checkbox" class="switch" />
           </label>
+          <button id="memory-btn" type="button" class="pill-btn self-start">Genel notları gör</button>
         </section>
 
         <section class="settings-section">
@@ -340,7 +337,7 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
       <div class="space-y-4">
         <div>
           <div class="font-mono uppercase tracking-widest text-xs text-text-300 mb-2">Hafıza</div>
-          <p class="text-sm text-text-200">Claude'un senin hakkında tuttuğu notlar. İstemediğini silebilirsin.</p>
+          <p class="text-sm text-text-200">Claude'un senin hakkında tuttuğu genel notlar. İstemediğini silebilirsin. Projelere ait notlar her projenin panelinde, Hafıza satırında.</p>
         </div>
         <div id="memory-list" class="memory-list"></div>
         <div class="flex justify-end">
@@ -3024,7 +3021,8 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
         try {
           const res = await api('/memory');
           if (!res.ok) throw new Error(await errorMessage(res));
-          const { files } = (await res.json()) as { files: { path: string; content: string }[] };
+          const all = (await res.json()).files as { path: string; content: string }[];
+          const files = all.filter((f) => !f.path.startsWith('/memories/projects/'));
           memoryList.replaceChildren();
           if (!files.length) memoryList.append(noteEl('Henüz bir not yok. Claude önemli bir şey öğrendiğinde buraya yazar.'));
           for (const f of files) memoryList.append(memoryItem(f, renderMemory));
@@ -3033,7 +3031,6 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
         }
       }
       $<HTMLButtonElement>('memory-btn').addEventListener('click', () => {
-        closeDrawer();
         memoryDialog.showModal();
         void renderMemory();
       });
