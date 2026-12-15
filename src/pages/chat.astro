@@ -55,6 +55,7 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
   </head>
 
   <body class="chat-body">
+    <div id="mode-toast" class="mode-toast" role="status" aria-live="polite" hidden></div>
     <div class="chat-app">
       <!-- Sidebar: always there on wide screens (collapsible), a drawer on phones -->
       <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
@@ -179,7 +180,7 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
                     <span>Araştırma</span>
                   </button>
                   <button id="human-btn" type="button" class="chip-btn" aria-pressed="false" title="İnsan Modu: daha doğal yazar; yapay zekâ kalıplarından (abartılı kelimeler, üçlü listeler, tireler, vurucu kapanışlar) kaçınır. Araştırma da açıksa raporu akıcı bir makale olarak yazar.">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5" /><path d="M5 20.5c.6-3.9 3.4-6.5 7-6.5s6.4 2.6 7 6.5" /></svg>
                     <span>İnsan</span>
                   </button>
                 </div>
@@ -3953,15 +3954,32 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
         save(key, on ? '1' : '0');
       }
-      function restoreToggle(btn: HTMLButtonElement, key: string) {
+      // A short note at the top, since the buttons have no labels on tablets and phones.
+      const modeToast = $<HTMLDivElement>('mode-toast');
+      let toastTimer = 0;
+      function showToast(text: string) {
+        clearTimeout(toastTimer);
+        modeToast.textContent = text;
+        modeToast.hidden = false;
+        requestAnimationFrame(() => modeToast.classList.add('is-shown'));
+        toastTimer = window.setTimeout(() => {
+          modeToast.classList.remove('is-shown');
+          toastTimer = window.setTimeout(() => (modeToast.hidden = true), 200);
+        }, 2000);
+      }
+      function restoreToggle(btn: HTMLButtonElement, key: string, name: string) {
         btn.setAttribute('aria-pressed', read(key) === '1' ? 'true' : 'false');
-        btn.addEventListener('click', () => setPressed(btn, key, !pressed(btn)));
+        btn.addEventListener('click', () => {
+          const on = !pressed(btn);
+          setPressed(btn, key, on);
+          showToast(`${name} ${on ? 'açık' : 'kapalı'}`);
+        });
       }
       restorePicker(modelSelect, KEY_MODEL, CHAT_MODELS);
       restorePicker(effortSelect, KEY_EFFORT, CHAT_EFFORTS);
       renderModelChip();
-      restoreToggle(webBtn, KEY_RESEARCH);
-      restoreToggle(humanBtn, KEY_HUMAN);
+      restoreToggle(webBtn, KEY_RESEARCH, 'Araştırma modu');
+      restoreToggle(humanBtn, KEY_HUMAN, 'İnsan modu');
 
       // ─── Boot ──────────────────────────────────────────────────────────
       if ('serviceWorker' in navigator) {
@@ -4977,6 +4995,35 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
   }
   .composer-actions .meter {
     order: -1;
+  }
+  .mode-toast {
+    position: fixed;
+    top: calc(3.75rem + env(safe-area-inset-top));
+    left: 50%;
+    z-index: 60;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    background: rgb(var(--bg-elev-2));
+    border: 1px solid rgb(var(--border));
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+    font-size: 0.875rem;
+    color: rgb(var(--text-100));
+    opacity: 0;
+    transform: translate(-50%, -0.5rem);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+  }
+  .mode-toast[hidden] {
+    display: none;
+  }
+  .mode-toast.is-shown {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mode-toast {
+      transition: none;
+    }
   }
   .composer-under[hidden] {
     display: none !important;
