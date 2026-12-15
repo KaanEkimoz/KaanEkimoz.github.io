@@ -320,6 +320,11 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
             <span class="switch-label">Token ve maliyet bilgisini göster</span>
             <input id="pref-cost" type="checkbox" class="switch" />
           </label>
+          <div class="range-row">
+            <label for="pref-compact" class="switch-label">Bağlam sınırı <output id="pref-compact-value" for="pref-compact"></output></label>
+            <input id="pref-compact" type="range" min="200000" max="1000000" step="100000" class="range" />
+            <small class="range-note">Sohbet bu sınırı geçince eski mesajlar özetlenir, son mesajlar aynen kalır. Düşük sınır uzun sohbetleri ucuzlatır ve hızlandırır.</small>
+          </div>
         </section>
 
         <p id="settings-error" class="text-sm text-accent-2 hidden" role="alert"></p>
@@ -502,7 +507,11 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
       // Long chats: once the model reads this much, older messages are
       // summarized (keeping the last few as they are) so replies stay fast,
       // cheap and sharp.
-      const COMPACT_AT_TOKENS = 800_000; // every model has 1M context; room left for a big new file
+      // The reader picks the limit in Settings (this device), 200K–1M in 100K steps.
+      const COMPACT_MIN = 200_000;
+      const COMPACT_MAX = CONTEXT_WINDOW;
+      const COMPACT_STEP = 100_000;
+      const COMPACT_DEFAULT = 400_000;
       const COMPACT_AT_MESSAGES = 400;
       const KEEP_AFTER_COMPACT = 6;
       const SYNC_EVERY_MS = 30_000; // re-check the server when the tab comes back
@@ -543,6 +552,8 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
       const settingsName = $<HTMLInputElement>('settings-name');
       const prefThinking = $<HTMLInputElement>('pref-thinking');
       const prefCost = $<HTMLInputElement>('pref-cost');
+      const prefCompact = $<HTMLInputElement>('pref-compact');
+      const prefCompactValue = $<HTMLOutputElement>('pref-compact-value');
       const settingsError = $<HTMLParagraphElement>('settings-error');
       const settingsSave = $<HTMLButtonElement>('settings-save');
       const memoryDialog = $<HTMLDialogElement>('memory-dialog');
@@ -1057,7 +1068,7 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
         return row;
       }
 
-      function fileRows(title: string, files: Attachment[]) {
+      function fileRows(title: string, files: Attachment[], onRemove?: (f: Attachment) => void) {
         const label = document.createElement('div');
         label.className = 'sources-label';
         label.textContent = title;
@@ -1074,9 +1085,36 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
               row.type = 'button';
               row.addEventListener('click', () => void openFile(f));
             }
-            return row;
+            if (!onRemove) return row;
+            const item = document.createElement('div');
+            item.className = 'source-item';
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'tray-del source-del';
+            del.title = 'Projeden kaldır';
+            del.setAttribute('aria-label', `${f.name} dosyasını projeden kaldır`);
+            del.textContent = '×';
+            del.addEventListener('click', () => onRemove(f));
+            item.append(row, del);
+            return item;
           }),
         ];
+      }
+
+      async function removeProjectFile(p: Project, f: Attachment) {
+        if (!(await askSure(`"${f.name}" projeden kaldırılsın mı? Bu projedeki sohbetler onu artık göremez.`, 'Kaldır'))) return;
+        const res = await api(`/projects/${p.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: p.name, instructions: p.instructions, files: p.files.filter((x) => x.ref !== f.ref) }),
+        }).catch(() => null);
+        if (!res?.ok) {
+          void tell(res ? await errorMessage(res) : 'Dosya kaldırılamadı.');
+          return;
+        }
+        deleteFiles([f.ref]);
+        await loadProjects();
+        renderSources();
       }
 
       function renderSources() {
@@ -1109,11 +1147,11 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
             return [text];
           }),
           panelRow('sources', 'Kaynaklar', `${p.files.length + inChat.length} dosya`, { label: 'Ekle', run: () => addProjectFiles(p) }, () => [
-            ...(p.files.length ? fileRows('Proje dosyaları', p.files) : [noteEl('Eklediğin dosyalar bu projedeki her sohbette hazır olur.')]),
+            ...(p.files.length ? fileRows('Proje dosyaları', p.files, (f) => void removeProjectFile(p, f)) : [noteEl('Eklediğin dosyalar bu projedeki her sohbette hazır olur.')]),
             ...(quickUploads ? [noteEl('Yükleniyor…')] : []),
             ...(inChat.length ? fileRows('Bu sohbetteki dosyalar', inChat) : []),
           ]),
-          panelRow('context', 'Bağlam', `${tokens(ctx)} / 1M`, null, () => [
+          panelRow('context', 'Bağlam', `${tokens(ctx)} / ${compactLabel(prefs.compactAt)}`, null, () => [
             contextBar(ctx),
             contextLine('Mesaj', String(c?.messages?.length ?? 0)),
             ...(c?.summary ? [contextLine('Özetlenen mesaj', String(c.summary.upto))] : []),
@@ -1189,14 +1227,14 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
         const bar = document.createElement('div');
         bar.className = 'context-bar';
         const fill = document.createElement('span');
-        fill.style.width = `${Math.min(100, (ctx / CONTEXT_WINDOW) * 100)}%`;
+        fill.style.width = `${Math.min(100, (ctx / prefs.compactAt) * 100)}%`;
         bar.append(fill);
         return bar;
       }
 
       document.addEventListener('pointerdown', (e) => {
         const target = e.target as Node;
-        if (sourcesRail.classList.contains('is-open') && !sourcesRail.contains(target) && !sourcesBtn.contains(target)) {
+        if (sourcesRail.classList.contains('is-open') && !sourcesRail.contains(target) && !sourcesBtn.contains(target) && !(target instanceof Element && target.closest('dialog'))) {
           sourcesRail.classList.remove('is-open');
         }
       });
@@ -2245,9 +2283,9 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
         }
         const cost = c.messages.reduce((s, m) => s + (m.usage?.cost ?? 0), 0);
         const ctx = c.context ?? 0;
-        const pct = Math.min(100, (ctx / CONTEXT_WINDOW) * 100);
+        const pct = Math.min(100, (ctx / prefs.compactAt) * 100);
         const context = ctx
-          ? `Bağlam ${tokens(ctx)} / 1M (%${pct.toLocaleString('tr-TR', { maximumFractionDigits: 1 })})`
+          ? `Bağlam ${tokens(ctx)} / ${compactLabel(prefs.compactAt)} (%${pct.toLocaleString('tr-TR', { maximumFractionDigits: 1 })})`
           : c.summary
             ? 'Bağlam özetlendi'
             : '';
@@ -2673,11 +2711,15 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
       }
 
       // ─── Device preferences (this browser only) ────────────────────────
-      interface Prefs { font: 's' | 'm' | 'l'; enter: 'send' | 'newline'; thinking: boolean; cost: boolean }
+      interface Prefs { font: 's' | 'm' | 'l'; enter: 'send' | 'newline'; thinking: boolean; cost: boolean; compactAt: number }
       const KEY_PREFS = 'fx-chat-prefs';
       // On phones Enter usually means a new line; on computers it sends.
       const coarse = matchMedia('(pointer: coarse)').matches;
-      const prefs: Prefs = { font: 'm', enter: coarse ? 'newline' : 'send', thinking: true, cost: true, ...load<Partial<Prefs>>(KEY_PREFS, {}) };
+      const prefs: Prefs = { font: 'm', enter: coarse ? 'newline' : 'send', thinking: true, cost: true, compactAt: COMPACT_DEFAULT, ...load<Partial<Prefs>>(KEY_PREFS, {}) };
+      const clampCompact = (n: unknown) =>
+        Math.min(COMPACT_MAX, Math.max(COMPACT_MIN, Math.round((Number(n) || COMPACT_DEFAULT) / COMPACT_STEP) * COMPACT_STEP));
+      prefs.compactAt = clampCompact(prefs.compactAt);
+      const compactLabel = (n: number) => (n >= 1_000_000 ? `${n / 1_000_000}M` : `${n / 1000}K`);
 
       function applyPrefs() {
         document.body.dataset.font = prefs.font;
@@ -2706,6 +2748,12 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
       radios('enter').forEach((r) => r.addEventListener('change', () => { prefs.enter = r.value as Prefs['enter']; save(KEY_PREFS, prefs); applyPrefs(); }));
       prefThinking.addEventListener('change', () => { prefs.thinking = prefThinking.checked; save(KEY_PREFS, prefs); applyPrefs(); });
       prefCost.addEventListener('change', () => { prefs.cost = prefCost.checked; save(KEY_PREFS, prefs); applyPrefs(); });
+      prefCompact.addEventListener('input', () => {
+        prefs.compactAt = clampCompact(prefCompact.value);
+        prefCompactValue.textContent = compactLabel(prefs.compactAt);
+        save(KEY_PREFS, prefs);
+        renderMeter();
+      });
       applyPrefs();
       applyTheme(currentTheme());
 
@@ -2718,6 +2766,8 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
         setRadio('enter', prefs.enter);
         prefThinking.checked = prefs.thinking;
         prefCost.checked = prefs.cost;
+        prefCompact.value = String(prefs.compactAt);
+        prefCompactValue.textContent = compactLabel(prefs.compactAt);
         settingsName.value = displayName;
         settingsInput.value = '';
         settingsInput.placeholder = 'Yükleniyor…';
@@ -3427,7 +3477,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
       async function maybeCompact(c: Convo) {
         const msgs = c.messages ?? [];
         const start = c.summary?.upto ?? 0;
-        if (compacting || ((c.context ?? 0) < COMPACT_AT_TOKENS && msgs.length - start < COMPACT_AT_MESSAGES)) return;
+        if (compacting || ((c.context ?? 0) < prefs.compactAt && msgs.length - start < COMPACT_AT_MESSAGES)) return;
         let upto = msgs.length - KEEP_AFTER_COMPACT;
         while (upto > start && msgs[upto]?.role !== 'user') upto -= 1; // kept part starts with the person
         if (upto <= start) return;
@@ -4361,6 +4411,18 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
   }
   button.source-row:hover {
     color: rgb(var(--accent-1));
+  }
+  .source-item {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+  .source-item .source-row {
+    flex: 1;
+    min-width: 0;
+  }
+  .source-del {
+    flex-shrink: 0;
   }
   .source-row.is-expired {
     text-decoration: line-through;
@@ -5923,6 +5985,25 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
   }
   .seg input:focus-visible + span {
     outline: 2px solid rgb(var(--accent-1));
+  }
+  .range-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.4rem 0;
+  }
+  .range-row output {
+    float: right;
+    font-variant-numeric: tabular-nums;
+    color: rgb(var(--text-100));
+  }
+  .range {
+    width: 100%;
+    accent-color: rgb(var(--accent-1));
+  }
+  .range-note {
+    font-size: 0.75rem;
+    color: rgb(var(--text-300));
   }
   .switch {
     appearance: none;
