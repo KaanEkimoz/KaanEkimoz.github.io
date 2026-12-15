@@ -84,13 +84,6 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
 
         <ul id="convo-list" class="convo-list"></ul>
 
-        <div class="sidebar-foot">
-          <button id="settings-btn" type="button" class="nav-item">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></svg>
-            <span>Ayarlar</span>
-          </button>
-        </div>
-
         <details class="account">
           <summary class="account-row">
             <span id="user-avatar" class="avatar">?</span>
@@ -101,8 +94,8 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
           </summary>
           <div class="account-menu">
+            <button id="settings-btn" type="button" class="menu-item">Ayarlar</button>
             <button id="export-btn" type="button" class="menu-item">Bu sohbeti indir (.md)</button>
-            <button id="clear-btn" type="button" class="menu-item">Tüm geçmişi sil</button>
             <button id="logout-btn" type="button" class="menu-item">Çıkış yap</button>
             <p id="sync-status" class="menu-note"></p>
           </div>
@@ -189,9 +182,10 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>
                     <span>İnsan</span>
                   </button>
-                  <button id="model-chip" type="button" class="chip-btn model-chip" aria-haspopup="dialog"></button>
                 </div>
                 <div class="composer-actions">
+                  <button id="model-chip" type="button" class="chip-btn model-chip" aria-haspopup="dialog"></button>
+                  <span id="meter" class="meter" title="Bağlam: modelin bu sohbette okuduğu toplam token"></span>
                   <button id="mic-btn" type="button" class="tool-btn" aria-label="Sesle yaz" aria-pressed="false" title="Sesle yaz" hidden>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
                   </button>
@@ -204,8 +198,7 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
                 </div>
               </div>
             </form>
-            <div class="composer-under">
-              <span id="meter" class="meter" title="Bağlam: modelin bu sohbette okuduğu toplam token. Ücret tahminidir."></span>
+            <div class="composer-under" hidden>
               <div class="under-right">
                 <label class="text-select text-select--strong">
                   <span class="sr-only">Model</span>
@@ -259,8 +252,9 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
         </button>
         <h2 class="settings-title">Ayarlar</h2>
 
-        <section class="settings-section">
-          <h3>Profil</h3>
+        <details class="settings-group" open>
+          <summary>Profil</summary>
+          <div class="settings-group-body">
           <label class="field">
             <span>Adın</span>
             <input id="settings-name" maxlength="40" autocomplete="given-name" placeholder="Claude sana nasıl hitap etsin?" />
@@ -270,6 +264,12 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
             <textarea id="settings-input" rows="4" maxlength="2000"></textarea>
             <small>Claude her sohbette dikkate alır. Örneğin: "Kısa ve net yanıt ver", "Yemek tariflerinde gram kullan".</small>
           </label>
+          </div>
+        </details>
+
+        <details class="settings-group">
+          <summary>Hafıza</summary>
+          <div class="settings-group-body">
           <label class="switch-row">
             <span>
               <span class="switch-label">Hafıza</span>
@@ -278,10 +278,12 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
             <input id="settings-memory" type="checkbox" class="switch" />
           </label>
           <button id="memory-btn" type="button" class="pill-btn self-start">Genel notları gör</button>
-        </section>
+          </div>
+        </details>
 
-        <section class="settings-section">
-          <h3>Görünüm <small>bu cihaz</small></h3>
+        <details class="settings-group">
+          <summary>Görünüm <small>bu cihaz</small></summary>
+          <div class="settings-group-body">
           <div class="field-row">
             <span>Tema</span>
             <div class="seg" role="radiogroup" aria-label="Tema">
@@ -298,10 +300,12 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
               <label><input type="radio" name="font" value="l" /><span>Büyük</span></label>
             </div>
           </div>
-        </section>
+          </div>
+        </details>
 
-        <section class="settings-section">
-          <h3>Sohbet <small>bu cihaz</small></h3>
+        <details class="settings-group">
+          <summary>Gelişmiş</summary>
+          <div class="settings-group-body">
           <div class="field-row">
             <span>Enter tuşu</span>
             <div class="seg" role="radiogroup" aria-label="Enter tuşu">
@@ -313,16 +317,17 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
             <span class="switch-label">Düşünce özetini göster</span>
             <input id="pref-thinking" type="checkbox" class="switch" />
           </label>
-          <label class="switch-row">
-            <span class="switch-label">Token ve maliyet bilgisini göster</span>
-            <input id="pref-cost" type="checkbox" class="switch" />
-          </label>
           <div class="range-row">
             <label for="pref-compact" class="switch-label">Bağlam sınırı <output id="pref-compact-value" for="pref-compact"></output></label>
             <input id="pref-compact" type="range" min="200000" max="1000000" step="100000" class="range" />
             <small class="range-note">Sohbet bu sınırı geçince eski mesajlar özetlenir, son mesajlar aynen kalır. Düşük sınır uzun sohbetleri ucuzlatır ve hızlandırır.</small>
           </div>
-        </section>
+            <div class="field-row">
+              <span>Sohbet geçmişi <small>tüm cihazlar</small></span>
+              <button id="clear-btn" type="button" class="pill-btn pill-btn--danger">Tümünü sil</button>
+            </div>
+          </div>
+        </details>
 
         <p id="settings-error" class="text-sm text-accent-2 hidden" role="alert"></p>
         <div class="settings-actions">
@@ -548,7 +553,6 @@ import { CHAT_EFFORTS, CHAT_MODELS } from '@lib/constants';
       const settingsMemory = $<HTMLInputElement>('settings-memory');
       const settingsName = $<HTMLInputElement>('settings-name');
       const prefThinking = $<HTMLInputElement>('pref-thinking');
-      const prefCost = $<HTMLInputElement>('pref-cost');
       const prefCompact = $<HTMLInputElement>('pref-compact');
       const prefCompactValue = $<HTMLOutputElement>('pref-compact-value');
       const settingsError = $<HTMLParagraphElement>('settings-error');
@@ -2185,7 +2189,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
         const view = assistantView(m);
         view.finish();
         const actions = document.createElement('div');
-        actions.className = 'msg-actions';
+        actions.className = 'msg-actions msg-actions--reply';
         if (m.at) actions.append(timeEl(m.at));
         actions.append(
           actionBtn('Kopyala', async (btn) => {
@@ -2282,11 +2286,13 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
         const ctx = c.context ?? 0;
         const pct = Math.min(100, (ctx / prefs.compactAt) * 100);
         const context = ctx
-          ? `Bağlam ${tokens(ctx)} / ${compactLabel(prefs.compactAt)} (%${pct.toLocaleString('tr-TR', { maximumFractionDigits: 1 })})`
+          ? `%${Math.round(pct)} bağlam`
           : c.summary
             ? 'Bağlam özetlendi'
             : '';
-        meter.textContent = [context, `bu sohbet ≈ ${money(cost)}`].filter(Boolean).join(' · ');
+        meter.textContent = context;
+        meter.title = ctx ? `Bağlam ${tokens(ctx)} / ${compactLabel(prefs.compactAt)}. Bu sınırda eski mesajlar özetlenir.` : "";
+        void cost;
       }
 
       const readSet = (key: string) => new Set(load<string[]>(key, []));
@@ -2721,7 +2727,6 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
       function applyPrefs() {
         document.body.dataset.font = prefs.font;
         document.body.classList.toggle('hide-thinking', !prefs.thinking);
-        document.body.classList.toggle('hide-cost', !prefs.cost);
         input.enterKeyHint = prefs.enter === 'send' ? 'send' : 'enter';
       }
 
@@ -2744,7 +2749,6 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
       radios('font').forEach((r) => r.addEventListener('change', () => { prefs.font = r.value as Prefs['font']; save(KEY_PREFS, prefs); applyPrefs(); }));
       radios('enter').forEach((r) => r.addEventListener('change', () => { prefs.enter = r.value as Prefs['enter']; save(KEY_PREFS, prefs); applyPrefs(); }));
       prefThinking.addEventListener('change', () => { prefs.thinking = prefThinking.checked; save(KEY_PREFS, prefs); applyPrefs(); });
-      prefCost.addEventListener('change', () => { prefs.cost = prefCost.checked; save(KEY_PREFS, prefs); applyPrefs(); });
       prefCompact.addEventListener('input', () => {
         prefs.compactAt = clampCompact(prefCompact.value);
         prefCompactValue.textContent = compactLabel(prefs.compactAt);
@@ -2757,12 +2761,12 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
       // ─── Settings dialog ───────────────────────────────────────────────
       $<HTMLButtonElement>('settings-btn').addEventListener('click', async () => {
         closeDrawer();
+        document.querySelector<HTMLDetailsElement>('.account')!.open = false;
         settingsError.classList.add('hidden');
         setRadio('theme', currentTheme());
         setRadio('font', prefs.font);
         setRadio('enter', prefs.enter);
         prefThinking.checked = prefs.thinking;
-        prefCost.checked = prefs.cost;
         prefCompact.value = String(prefs.compactAt);
         prefCompactValue.textContent = compactLabel(prefs.compactAt);
         settingsName.value = displayName;
@@ -4025,8 +4029,8 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     --bg-elev-2: 255 255 255;
     --text-100: 26 26 24;
     --text-200: 61 60 56;
-    --text-300: 120 118 111;
-    --border: 222 219 209;
+    --text-300: 104 102 95;
+    --border: 205 201 188;
     --accent-1: 196 98 66;
     --accent-2: 200 72 60;
     --accent-3: 160 110 20;
@@ -4061,6 +4065,10 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     height: 3.25rem;
     padding: 0 0.75rem;
     flex-shrink: 0;
+    border-bottom: 1px solid rgb(var(--border));
+  }
+  .chat-main.is-empty .topbar {
+    border-bottom-color: transparent;
   }
   .topbar-title {
     flex: 1;
@@ -4068,7 +4076,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 0.92rem;
+    font-size: 1rem;
     color: rgb(var(--text-100));
   }
   .project-label {
@@ -4077,7 +4085,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     padding: 0.15rem 0.55rem;
     border-radius: 999px;
     background: rgb(var(--accent-1) / 0.14);
@@ -4135,7 +4143,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     width: 17.5rem;
     flex-shrink: 0;
     background: rgb(var(--bg-elev));
-    border-right: 1px solid rgb(var(--border) / 0.6);
+    border-right: 1px solid rgb(var(--border));
     transition: margin-left 0.22s ease, transform 0.25s ease;
   }
   .sidebar-top {
@@ -4167,7 +4175,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     width: 100%;
     padding: 0.5rem 0.65rem;
     border-radius: 0.6rem;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
     color: rgb(var(--text-200));
     text-align: left;
   }
@@ -4190,7 +4198,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     background: transparent;
     border: 0;
     outline: none;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
     color: rgb(var(--text-100));
   }
   .nav-search input::placeholder {
@@ -4203,9 +4211,17 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.9rem 0.65rem 0.35rem;
-    font-size: 0.75rem;
-    color: rgb(var(--text-300));
+    margin-top: 0.6rem;
+    padding: 0.85rem 0.65rem 0.35rem;
+    border-top: 1px solid rgb(var(--border));
+    border-radius: 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: rgb(var(--text-200));
+  }
+  .convo-list > li.sidebar-section:first-child {
+    margin-top: 0;
+    border-top: 0;
   }
   .convo-list > li.sidebar-section:hover {
     background: none;
@@ -4241,11 +4257,12 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     text-overflow: ellipsis;
   }
   .convo-sub {
-    font-size: 0.7rem;
+    font-size: 0.8rem;
     color: rgb(var(--text-300));
   }
   .convo-list > li:has(.convo-item.is-active) {
-    background: rgb(var(--hover) / 0.09);
+    background: rgb(var(--bg-elev-2));
+    box-shadow: inset 2px 0 0 rgb(var(--accent-1));
   }
   .convo-item.is-active {
     color: rgb(var(--text-100));
@@ -4272,7 +4289,10 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     }
   }
   .convo-nested {
-    padding-left: 1.1rem;
+    margin-left: 1.6rem;
+    padding-left: 0.45rem;
+    border-radius: 0 0.6rem 0.6rem 0;
+    box-shadow: inset 1.5px 0 0 rgb(var(--border));
   }
   .project-toggle {
     display: flex;
@@ -4309,7 +4329,8 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     display: flex;
     flex-direction: column;
     min-height: 0;
-    border-left: 1px solid rgb(var(--border) / 0.6);
+    background: rgb(var(--bg-elev));
+    border-left: 1px solid rgb(var(--border));
   }
   .sources-rail[hidden] {
     display: none;
@@ -4321,6 +4342,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     height: 3.25rem;
     padding: 0 0.75rem;
     flex-shrink: 0;
+    border-bottom: 1px solid rgb(var(--border));
   }
   .sources-title {
     flex: 1;
@@ -4334,14 +4356,24 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
   .sources-list {
     flex: 1;
     overflow-y: auto;
-    padding: 0 1rem 1rem;
+    padding: 0.85rem;
   }
   .panel-row {
     position: relative;
-    border-bottom: 1px solid rgb(var(--border) / 0.6);
+    padding: 0 0.85rem;
+    background: rgb(var(--bg-elev-2));
+    border: 1px solid rgb(var(--border));
+    border-bottom-width: 0;
+  }
+  .panel-row:first-child {
+    border-radius: 0.75rem 0.75rem 0 0;
   }
   .panel-row:last-child {
-    border-bottom: 0;
+    border-bottom-width: 1px;
+    border-radius: 0 0 0.75rem 0.75rem;
+  }
+  .panel-row:only-child {
+    border-radius: 0.75rem;
   }
   .panel-row-head {
     display: flex;
@@ -4369,14 +4401,14 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     color: rgb(var(--text-300));
   }
   .panel-row-action {
     position: absolute;
     top: 0.9rem;
-    right: 0;
-    font-size: 0.82rem;
+    right: 0.85rem;
+    font-size: 0.875rem;
     color: rgb(var(--text-100));
   }
   .panel-row-action:hover {
@@ -4387,12 +4419,12 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
   }
   .panel-text {
     white-space: pre-wrap;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     color: rgb(var(--text-200));
   }
   .sources-label {
     margin: 0.75rem 0 0.35rem;
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     color: rgb(var(--text-300));
   }
   .source-row {
@@ -4403,7 +4435,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     color: rgb(var(--text-200));
   }
   button.source-row:hover {
@@ -4442,7 +4474,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     justify-content: space-between;
     gap: 1rem;
     padding: 0.15rem 0;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     color: rgb(var(--text-200));
   }
   .context-memory {
@@ -4476,13 +4508,9 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     color: rgb(var(--accent-2));
   }
 
-  .sidebar-foot {
-    padding: 0.35rem 0.5rem;
-    border-top: 1px solid rgb(var(--border) / 0.6);
-  }
   .account {
     position: relative;
-    border-top: 1px solid rgb(var(--border) / 0.6);
+    border-top: 1px solid rgb(var(--border));
     padding: 0.5rem;
   }
   .account-row {
@@ -4520,11 +4548,11 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     flex-direction: column;
   }
   .account-name {
-    font-size: 0.88rem;
+    font-size: 0.875rem;
     color: rgb(var(--text-100));
   }
   .account-sub {
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     color: rgb(var(--text-300));
     white-space: nowrap;
     overflow: hidden;
@@ -4556,7 +4584,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
   }
   .menu-note {
     padding: 0.3rem 0.65rem 0.2rem;
-    font-size: 0.7rem;
+    font-size: 0.8rem;
     color: rgb(var(--text-300));
   }
 
@@ -4637,7 +4665,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
       inset: 0 0 0 auto;
       z-index: 40;
       width: min(85vw, 20rem);
-      background: rgb(var(--bg-base));
+      background: rgb(var(--bg-elev));
       transform: translateX(100%);
     }
     .sources-rail.is-open {
@@ -4690,7 +4718,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
   .html-panel-title {
     flex: 1;
     min-width: 0;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
     color: rgb(var(--text-100));
     white-space: nowrap;
     overflow: hidden;
@@ -4755,7 +4783,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
   }
   .file-text {
     white-space: pre-wrap;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     color: rgb(var(--text-100));
   }
   .apps-page {
@@ -4825,14 +4853,14 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     width: 10rem;
     padding: 0.3rem 0.6rem;
     border-radius: 0.6rem;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     color: rgb(var(--text-100));
     background: rgb(var(--bg-elev));
     border: 1px solid rgb(var(--border));
   }
   .apps-label {
     margin: 1.5rem 0 0.6rem;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     color: rgb(var(--text-300));
   }
   .apps-starters {
@@ -4938,9 +4966,20 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
   .composer-wrap {
     position: relative;
   }
-  .chip-btn.model-chip,
   .to-bottom {
     display: none;
+  }
+  .chip-btn.model-chip {
+    min-width: 0;
+    max-width: 13rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .composer-actions .meter {
+    order: -1;
+  }
+  .composer-under[hidden] {
+    display: none !important;
   }
   @media (max-width: 899px) {
     .composer-inner .composer-under,
@@ -4969,13 +5008,10 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
       padding-inline: 0.5rem;
     }
     .chip-btn.model-chip {
-      display: inline-flex;
-      min-width: 0;
-      max-width: 11rem;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-size: 0.78rem;
+      max-width: 9rem;
+    }
+    .composer-actions .meter {
+      display: none;
     }
     .composer-tools {
       min-width: 0;
@@ -5017,11 +5053,11 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     padding: 0.65rem 0.75rem;
     border-radius: 0.6rem;
     text-align: left;
-    font-size: 0.92rem;
+    font-size: 1rem;
     color: rgb(var(--text-100));
   }
   .sheet-option small {
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     color: rgb(var(--text-300));
   }
   .sheet-option[aria-pressed='true'] {
@@ -5098,7 +5134,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     align-items: center;
     gap: 0.25rem;
     padding: 0 0.35rem 0.4rem;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
   .composer-card {
     display: flex;
@@ -5152,7 +5188,6 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     height: 2.1rem;
     flex-shrink: 0;
     border-radius: 0.6rem;
-    border: 1px solid rgb(var(--border));
     color: rgb(var(--text-200));
   }
   .tool-btn:hover {
@@ -5177,18 +5212,17 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     height: 2.1rem;
     padding: 0 0.7rem;
     border-radius: 0.6rem;
-    border: 1px solid rgb(var(--border));
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     color: rgb(var(--text-300));
     white-space: nowrap;
   }
   .chip-btn:hover {
     color: rgb(var(--text-100));
+    background: rgb(var(--hover) / 0.06);
   }
   .chip-btn[aria-pressed='true'] {
     color: rgb(var(--accent-1));
-    border-color: rgb(var(--accent-1) / 0.55);
-    background: rgb(var(--accent-1) / 0.1);
+    background: rgb(var(--accent-1) / 0.12);
   }
   .send-btn {
     display: inline-flex;
@@ -5220,7 +5254,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     align-items: center;
     gap: 0.75rem;
     padding: 0.5rem 0.35rem 0;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
   .under-right {
     display: flex;
@@ -5233,7 +5267,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
   }
   .meter {
     min-width: 0;
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     color: rgb(var(--text-300));
     white-space: nowrap;
     overflow: hidden;
@@ -5264,7 +5298,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     background: transparent;
     border: 0;
     outline: none;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     color: rgb(var(--text-300));
     text-overflow: ellipsis;
     cursor: pointer;
@@ -5337,7 +5371,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
   }
   .tray-state {
     color: rgb(var(--text-300));
-    font-size: 0.75rem;
+    font-size: 0.8rem;
   }
   .tray-chip.is-error .tray-state {
     color: rgb(var(--accent-2));
@@ -5361,10 +5395,34 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     padding: 0.65rem 1rem;
-    border-radius: 1.1rem;
+    border-radius: 1.1rem 1.1rem 0.35rem 1.1rem;
     background: rgb(var(--bg-elev-2));
+    border: 1px solid rgb(var(--border));
     color: rgb(var(--text-100));
     line-height: 1.55;
+  }
+  .messages > :not(:last-child) .msg-actions--reply {
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid rgb(var(--border));
+  }
+  html[data-theme='light'] .composer-card {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 6px 20px rgb(0 0 0 / 0.06);
+  }
+  html[data-theme='light'] .convo-list > li:has(.convo-item.is-active) {
+    box-shadow: inset 2px 0 0 rgb(var(--accent-1)), 0 0 0 1px rgb(var(--border));
+  }
+  html[data-theme='light'] .seg {
+    background: rgb(var(--bg-elev));
+    box-shadow: inset 0 0 0 1px rgb(var(--border));
+  }
+  html[data-theme='light'] .settings-dialog::backdrop {
+    background: rgb(0 0 0 / 0.35);
+  }
+  /* The open project panel already shows the context figure. */
+  @media (min-width: 1100px) {
+    .chat-app:has(.sources-rail:not([hidden]):not(.is-closed)) .composer-actions .meter {
+      display: none;
+    }
   }
   html[data-theme='light'] .msg-user {
     background: rgb(var(--bg-elev));
@@ -5378,33 +5436,28 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     display: flex;
     gap: 0.25rem;
     margin-top: 0.35rem;
-    opacity: 0.75;
   }
   .msg-actions {
     align-items: center;
   }
   .msg-time {
     padding: 0.2rem 0.25rem;
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     color: rgb(var(--text-300));
   }
   .msg-action {
     padding: 0.2rem 0.5rem;
     border-radius: 0.45rem;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     color: rgb(var(--text-300));
   }
   .msg-action:hover {
     background: rgb(var(--hover) / 0.07);
     color: rgb(var(--text-100));
   }
+  /* Token and cost per reply: only the monthly total under the name shows now. */
   .msg-meta {
-    margin-top: 0.4rem;
-    font-size: 0.7rem;
-    color: rgb(var(--text-300));
-  }
-  .msg-meta[hidden] {
-    display: none;
+    display: none !important;
   }
   .msg-atts {
     display: flex;
@@ -5428,7 +5481,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     max-width: 100%;
     padding: 0.3rem 0.6rem;
     border-radius: 0.6rem;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     border: 1px solid rgb(var(--border));
     background: rgb(var(--bg-base));
     overflow: hidden;
@@ -5486,7 +5539,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     padding: 0.2rem 0 0.2rem 0.85rem;
     border-left: 2px solid rgb(var(--border));
     white-space: pre-wrap;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     color: rgb(var(--text-300));
   }
   .tool-status {
@@ -5499,10 +5552,10 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     flex-direction: column;
     gap: 0.2rem;
     margin-top: 0.9rem;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
   }
   .sources-label {
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     color: rgb(var(--text-300));
   }
   .sources a {
@@ -5566,7 +5619,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
   }
   .chat-md pre {
     position: relative;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     line-height: 1.55;
     border-radius: 0.8rem;
     border: 1px solid rgb(var(--border));
@@ -5583,7 +5636,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     display: block;
     overflow-x: auto;
     border-collapse: collapse;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
   }
   .chat-md th,
   .chat-md td {
@@ -5605,7 +5658,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     right: 0.45rem;
     padding: 0.15rem 0.55rem;
     border-radius: 0.4rem;
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     color: rgb(var(--text-300));
     background: rgb(var(--bg-elev-2));
     border: 1px solid rgb(var(--border));
@@ -5801,7 +5854,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     display: flex;
     justify-content: space-between;
     gap: 0.5rem;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     color: rgb(var(--text-100));
   }
   .memory-body {
@@ -5809,7 +5862,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     padding: 0.5rem 0.7rem;
     border-radius: 0.6rem;
     white-space: pre-wrap;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     color: rgb(var(--text-200));
     background: rgb(var(--bg-base));
     border: 1px solid rgb(var(--border));
@@ -5895,6 +5948,77 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     font-weight: 400;
     color: rgb(var(--text-100));
   }
+  .settings-group {
+    border-top: 1px solid rgb(var(--border));
+  }
+  .settings-group > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.9rem 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: rgb(var(--text-100));
+    cursor: pointer;
+    list-style: none;
+  }
+  .settings-group > summary::-webkit-details-marker {
+    display: none;
+  }
+  .settings-group > summary::after {
+    content: '';
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-left: auto;
+    border-right: 1.5px solid rgb(var(--text-300));
+    border-bottom: 1.5px solid rgb(var(--text-300));
+    transform: rotate(45deg);
+    transition: transform 0.15s;
+  }
+  .settings-group[open] > summary::after {
+    transform: rotate(225deg);
+  }
+  .settings-group > summary small {
+    font-weight: 400;
+    font-size: 0.8rem;
+    color: rgb(var(--text-300));
+  }
+  .settings-group-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding-bottom: 1.1rem;
+  }
+  .field-row > span small {
+    display: block;
+    font-size: 0.8rem;
+    color: rgb(var(--text-300));
+  }
+  .pill-btn--danger {
+    color: rgb(var(--accent-2));
+  }
+  @media (pointer: coarse) {
+    .tool-btn,
+    .send-btn,
+    .icon-btn {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+    .chip-btn {
+      height: 2.75rem;
+    }
+    .convo-more {
+      width: 2.75rem;
+    }
+    .msg-action {
+      padding: 0.6rem 0.75rem;
+    }
+    .nav-item,
+    .convo-item,
+    .menu-item {
+      padding-block: 0.65rem;
+    }
+  }
   .settings-section {
     display: flex;
     flex-direction: column;
@@ -5904,7 +6028,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
   }
   .settings-section h3 {
     margin: 0;
-    font-size: 0.95rem;
+    font-size: 1rem;
     font-weight: 600;
     color: rgb(var(--text-100));
   }
@@ -5912,14 +6036,14 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
   .field small,
   .switch-row small {
     font-weight: 400;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     color: rgb(var(--text-300));
   }
   .field {
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
   .field input,
   .field textarea {
@@ -5970,7 +6094,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     display: block;
     padding: 0.32rem 0.75rem;
     border-radius: 0.5rem;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     color: rgb(var(--text-300));
     cursor: pointer;
     white-space: nowrap;
@@ -5999,7 +6123,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
     accent-color: rgb(var(--accent-1));
   }
   .range-note {
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     color: rgb(var(--text-300));
   }
   .switch {
@@ -6053,10 +6177,7 @@ addEventListener('load',function(){restore();if(saved.scroll)window.scrollTo(0,s
   .chat-body[data-font='l'] .composer-card textarea {
     font-size: 18px;
   }
-  .hide-thinking .thinking,
-  .hide-cost .msg-meta,
-  .hide-cost .meter,
-  .hide-cost #usage-line {
+  .hide-thinking .thinking {
     display: none !important;
   }
 
