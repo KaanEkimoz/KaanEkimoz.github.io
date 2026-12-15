@@ -783,10 +783,18 @@ export class ChatTurn extends DurableObject {
           const results = [];
           for (const block of content) {
             if (block.type !== 'tool_use') continue;
-            const result =
-              block.name === 'memory' && memoryOn
-                ? await runMemory(user, block.input ?? {}, env, memoryScope)
-                : { text: `Error: unknown tool ${block.name}`, error: true };
+            let result;
+            if (block.name !== 'memory' || !memoryOn) {
+              result = { text: `Error: unknown tool ${block.name}`, error: true };
+            } else {
+              // A storage failure fails this command only, not the whole turn.
+              try {
+                result = await runMemory(user, block.input ?? {}, env, memoryScope);
+              } catch (err) {
+                console.error(`Memory ${block.input?.command} failed:`, err?.message ?? err);
+                result = { text: 'Error: The memory storage failed on this command. Go on with the task without it.', error: true };
+              }
+            }
             results.push({ type: 'tool_result', tool_use_id: block.id, content: result.text, ...(result.error ? { is_error: true } : {}) });
           }
           if (!results.length) {
@@ -810,7 +818,7 @@ export class ChatTurn extends DurableObject {
       this.emit(sseEvent('usage_summary', { type: 'usage_summary', ...totals, containerId, files }));
       await recordUsage(user, totals, env);
     } catch (err) {
-      console.error('Turn failed:', err);
+      console.error('Turn failed:', err?.message ?? err, err?.stack);
       this.emit(sseEvent('error', { type: 'error', error: { type: 'api_error', message: 'turn failed' } }));
     } finally {
       clearInterval(flushTimer);
@@ -1614,9 +1622,12 @@ async function memoryPut(user, path, content, env) {
     .run();
 }
 
+// A prefix test, not LIKE: D1 refuses LIKE patterns over 50 bytes, and a
+// project's memory paths are longer than that.
 async function memoryDelete(user, path, env) {
-  await env.DB.prepare('DELETE FROM memories WHERE user = ? AND (path = ? OR path LIKE ?)')
-    .bind(user, path, `${path}/%`)
+  const dir = `${path}/`;
+  await env.DB.prepare('DELETE FROM memories WHERE user = ? AND (path = ? OR substr(path, 1, ?) = ?)')
+    .bind(user, path, dir.length, dir)
     .run();
 }
 
