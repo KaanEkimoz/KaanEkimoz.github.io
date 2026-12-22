@@ -1,7 +1,7 @@
 # Huzur Otobüs
 
 Tarabya Diyanet Gençlik Merkezi için mobil otobüs takip uygulaması.
-[Canlı arayüz](https://kaanusta.dev/otobus/) GitHub Pages’te sunulur. Sayfa canlı veriyi kendi Worker’ımızdan (`olcum/`) alır. Worker varışları İETT’nin durak sayfasından (`iett.istanbul`), otobüs konumlarını ve tarifeyi İBB’nin açık veri servislerinden (`api.ibb.gov.tr/iett`) okur; ikisi de anahtar istemez ama başka sitelerin tarayıcı isteklerine kapalıdır (CORS yok), o yüzden sayfa onlara doğrudan gidemez. Aralık 2026’ya kadar kullanılan iett-middle artık API anahtarı istiyor (403).
+[Canlı arayüz](https://kaanusta.dev/otobus/) GitHub Pages’te sunulur. Sayfa canlı veriyi kendi Worker’ımızdan (`olcum/`) alır. Worker varışları İETT’nin durak sayfasından (`iett.istanbul`), otobüs konumlarını ve tarifeyi İBB’nin açık veri servislerinden (`api.ibb.gov.tr/iett`) okur; ikisi de anahtar istemez ama başka sitelerin tarayıcı isteklerine kapalıdır (CORS yok), o yüzden sayfa onlara doğrudan gidemez. İBB’nin sunucusu Cloudflare’in yurt dışındaki veri merkezlerine cevap vermiyor (22 Aralık 2026’da Amsterdam’dan denendi; Cloudflare’in placement ayarı da Worker’ı Türkiye’ye taşımadı). Bu sürdükçe varışlar canlı gelir, harita konumsuz kalır ve yeni ölçüm yapılmaz. Aralık 2026’ya kadar kullanılan iett-middle artık API anahtarı istiyor (403).
 
 ## Kaynak ve çalışma şekli
 

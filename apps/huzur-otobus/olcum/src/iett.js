@@ -62,22 +62,25 @@ async function text(url, init = {}) {
   if (!r.ok) throw Error(url + ' ' + r.status);
   return r.text();
 }
-function soap(env, service, method, line) {
+function soap(env, service, method, line, wait = 8000) {
   const body = `<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><${method} xmlns="http://tempuri.org/"><HatKodu>${line}</HatKodu></${method}></soap:Body></soap:Envelope>`;
-  return text((env.IBB_API || IBB) + service, { method: 'POST', body, headers: { 'content-type': 'text/xml; charset=utf-8', soapaction: `"http://tempuri.org/${method}"` } });
+  return text((env.IBB_API || IBB) + service, { method: 'POST', body, signal: AbortSignal.timeout(wait), headers: { 'content-type': 'text/xml; charset=utf-8', soapaction: `"http://tempuri.org/${method}"` } });
 }
 // IETT_SITE and IBB_API can point at a stand-in server when testing locally.
 export const fetchArrivals = async (env, stop) => parseArrivals(await text((env.IETT_SITE || SITE) + '/tr/RouteStation/GetStationInfo?langid=1&dcode=' + stop));
-export const fetchBuses = async (env, line, now) => parseBuses(await soap(env, '/FiloDurum/SeferGerceklesme.asmx', 'GetHatOtoKonum_json', line), line, now);
+export const fetchBuses = async (env, line, now, wait) => parseBuses(await soap(env, '/FiloDurum/SeferGerceklesme.asmx', 'GetHatOtoKonum_json', line, wait), line, now);
 export const fetchTimetable = async (env, line) => parseTimetable(await soap(env, '/UlasimAnaVeri/PlanlananSeferSaati.asmx', 'GetPlanlananSeferSaati_json', line));
 
 // What the page shows for a stop. Each source is asked about once per 25 s
-// however many people have the page open, also after a failure. Only finished
-// answers are kept: a Worker can't wait on another request's fetch.
-const HOLD = 25000, FRESH = 300000, held = new Map();
-async function hold(key, now, action) {
+// however many people have the page open. Only finished answers are kept: a
+// Worker can't wait on another request's fetch. A source that failed is left
+// alone for 25 s too, positions for 3 minutes: İBB's server answers in 0.2 s in
+// Turkey but not at all to Cloudflare's data centres abroad (seen from Amsterdam,
+// 22 Dec 2026), and arrivals shouldn't wait for it.
+const HOLD = 25000, BUS_WAIT = 1500, BUS_BREAK = 180000, FRESH = 300000, held = new Map();
+async function hold(key, now, action, rest = HOLD) {
   let e = held.get(key);
-  if (!e || now - e.at >= HOLD) {
+  if (!e || now - e.at >= (e.error ? rest : HOLD)) {
     e = await action().then((value) => ({ at: now, value }), (error) => ({ at: now, error }));
     held.set(key, e);
   }
@@ -88,7 +91,7 @@ export async function liveFor(env, stop, directions, now) {
   const lines = Object.keys(directions);
   const [a, ...b] = await Promise.allSettled([
     hold('stop' + stop, now, () => fetchArrivals(env, stop)),
-    ...lines.map((l) => hold('line' + l, now, () => fetchBuses(env, l, now))),
+    ...lines.map((l) => hold('line' + l, now, () => fetchBuses(env, l, now, BUS_WAIT), BUS_BREAK)),
   ]);
   const ok = b.filter((x) => x.status === 'fulfilled');
   return {

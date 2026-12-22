@@ -57,6 +57,11 @@ test('live answer: only buses of the chosen side, sources asked once per 25 s, p
     assert.deepEqual([d.arrivals, d.buses, d.missingLines], [null, null, ['25A', '25Y']]);
     await liveFor({}, '114071', STOPS['114071'], now + 95000);
     assert.equal(asked.length, n + 3, 'a failure is not retried at once');
+    await liveFor({}, '114071', STOPS['114071'], now + 130000);
+    assert.equal(asked.length, n + 4, 'positions rest for 3 minutes, arrivals are asked again');
+    failGps = false;
+    assert.equal((await liveFor({}, '114071', STOPS['114071'], now + 280000)).missingLines.length, 0, 'and then come back');
+    failGps = true;
     await assert.rejects(fetchBuses({}, '25A', now), /503/);
   } finally { globalThis.fetch = real; }
 });
