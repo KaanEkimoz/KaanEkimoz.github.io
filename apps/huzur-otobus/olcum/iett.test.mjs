@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { parseArrivals, parseBuses, parseTimetable, fetchBuses, liveFor } from './src/iett.js';
+import { parseArrivals, parseBuses, parseTimetable, fetchBuses, liveFor, corrected } from './src/iett.js';
 import { STOPS } from './src/model.js';
+import { buildTable } from './correction.mjs';
 
 // Shapes copied from the real answers of 22 Dec 2026, 18:30.
 const now = Date.parse('2026-12-22T15:30:30Z');
@@ -45,7 +46,7 @@ test('live answer: only buses of the chosen side, sources asked once per 25 s, p
     const a = await liveFor({}, '114071', STOPS['114071'], now);
     assert.deepEqual(a.buses.map((b) => b.line + b.direction), ['25AG', '25YD']);
     assert.ok(a.buses.every((b) => !('kapino' in b)));
-    assert.equal(a.arrivals[0].minutes, 18);
+    assert.equal(a.arrivals[0].minutes, 18, 'İETT\'s own figure stays');
     const b = await liveFor({}, '114072', STOPS['114072'], now + 10000);
     assert.deepEqual(b.buses.map((x) => x.line + x.direction), ['25AD', '25YG']);
     assert.deepEqual(asked, ['114071', '25A', '25Y', '114072'], 'positions are shared by both sides');
@@ -64,4 +65,18 @@ test('live answer: only buses of the chosen side, sources asked once per 25 s, p
     failGps = true;
     await assert.rejects(fetchBuses({}, '25A', now), /503/);
   } finally { globalThis.fetch = real; }
+});
+
+test('correction: built from at least two days, leans early, leaves unknown hours alone', () => {
+  const at = (d, h) => Date.parse(`2026-12-${d}T${h}:10:00+03:00`), rows = [];
+  for (const d of ['05', '12']) for (let i = 0; i < 10; i++) rows.push({ stop: '114071', dg: 'C', hour: 14, eta: 20, actual: 20 + i, t: at(d, 14) });
+  for (let i = 0; i < 40; i++) rows.push({ stop: '114071', dg: 'P', hour: 14, eta: 20, actual: 30, t: at('06', 14) });
+  const t = buildTable(rows), sat = at('19', 14);
+  assert.equal(corrected('114071', 20, sat, t), 24, '40% point, not the middle');
+  assert.equal(corrected('114071', 2, sat, t), null);
+  assert.equal(corrected('114071', null, sat, t), null);
+  assert.equal(corrected('114071', 20, at('20', 14), t), null, 'one Sunday is not enough');
+  assert.equal(corrected('114071', 20, at('19', 20), t), null);
+  assert.equal(corrected('114071', 3, sat, { 114071: { C: { 14: [-4] } } }), 1, 'never below a minute');
+  assert.ok(corrected('114071', 20, sat) > 20, 'the shipped table: Saturday afternoons run late');
 });

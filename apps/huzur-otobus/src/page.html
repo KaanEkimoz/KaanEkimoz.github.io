@@ -313,13 +313,16 @@ function measured(live,learned,stop,now=Date.now()){
  }
  return out;
 }
+// A row no bus was measured for takes the Worker's "usual" minutes: İETT's figure corrected
+// by how far off it was at this hour on earlier days.
+function usualTimes(rows){return rows.map(r=>Number.isInteger(r.usual)&&!Number.isInteger(r.iett)?{...r,minutes:r.usual,iett:r.minutes}:r)}
 function rideTimes(learned){const out={};for(const [line,x] of Object.entries(learned?.plan??{}))if(Number.isInteger(x.min)&&x.min>0&&x.min<30)out[line]=x.min;return out}
 // "02.01’de", "03.03’te", "10.40’ta": the suffix follows how the clock is read aloud.
 function atClock(t){const [h,m]=exitTime.format(t).split(':').map(Number), n=m||h, ones={1:'de',2:'de',3:'te',4:'te',5:'te',6:'da',7:'de',8:'de',9:'da'}, tens={0:'da',1:'da',2:'de',3:'da',4:'ta',5:'de'};return exitTime.format(t).replace(':','.')+'’'+(n%10?ones[n%10]:tens[Math.floor(n/10)])}
 // Minutes since the data arrived (normally 0; up to 2 when the connection dropped).
 const ageMin=()=>current?.receivedAt?Math.floor((Date.now()-current.receivedAt)/60000):0;
 const leaveAt=(r,walkMinutes)=>Math.floor((current.receivedAt??Date.now())/60000)*60000+(r.minutes-walkMinutes)*60000;
-function render(){const a=$('#arrivals');a.replaceChildren();const down=!current.arrivals, live=down?[]:measured(current.arrivals,current.learned,selected), rides=selected===PLAN_STOP?rideTimes(current.learned):{}, planned=plannedFor(selected,current.receivedAt??Date.now(),live,rides,down);current.live=live;current.planned=planned;const rows=[...live,...planned].sort((x,y)=>(x.minutes??999)-(y.minutes??999)), age=ageMin(), walkMinutes=walk.value?Number(walk.value):null, now=Date.now();
+function render(){const a=$('#arrivals');a.replaceChildren();const down=!current.arrivals, live=down?[]:usualTimes(measured(current.arrivals,current.learned,selected)), rides=selected===PLAN_STOP?rideTimes(current.learned):{}, planned=plannedFor(selected,current.receivedAt??Date.now(),live,rides,down);current.live=live;current.planned=planned;const rows=[...live,...planned].sort((x,y)=>(x.minutes??999)-(y.minutes??999)), age=ageMin(), walkMinutes=walk.value?Number(walk.value):null, now=Date.now();
 for(const r of rows){
  const row=document.createElement('div'), name=document.createElement('span'), time=document.createElement('strong'), notes=[];
  let miss=false;
