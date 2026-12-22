@@ -6,7 +6,7 @@ compatibility_date = "2026-10-01"
 workers_dev = true
 
 # Every 2 minutes; record() skips 00:30–05:30 Istanbul time (busHours in
-# src/model.js). Kept light at the request of iett-middle's maintainer.
+# src/model.js). Kept light on purpose: İETT's services are shared.
 [triggers]
 crons = ["*/2 * * * *"]
 
