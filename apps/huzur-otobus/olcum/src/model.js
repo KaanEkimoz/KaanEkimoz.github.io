@@ -81,7 +81,7 @@ export function clock(t) {
 
 // 25A and 25Y run from about 06:00 to midnight (no bus has passed Huzur between
 // 00:00 and 06:00 since recording began), so the recorder rests 00:30–05:30 and
-// doesn't load iett-middle for nothing.
+// doesn't load İETT's services for nothing.
 export function busHours(t) {
   const m = clock(t).min;
   return m >= 5 * 60 + 30 || m < 30;

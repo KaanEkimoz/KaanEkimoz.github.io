@@ -4,14 +4,17 @@
 // approach, so the page can show travel times measured at this hour of this
 // kind of day (which is where traffic shows) instead of İETT's guess.
 // GET /tahmin?durak=<stop> returns the latest estimates; GET /durum how much
-// has been learned. Nothing about the page's users is stored.
+// has been learned. The page also gets its live data here, because İETT's own
+// services don't allow browsers from other sites: GET /canli?durak=<stop> for
+// arrivals and positions, GET /tarife for the timetable.
+// Nothing about the page's users is stored.
 import page from '../../src/page.html';
 import {
-  STOPS, LINES, PLAN_STOP, AT_STOP_M, START_ZONE_M, readRoutes, project, seenAt, clock, crossing,
+  STOPS, LINES, PLAN_STOP, AT_STOP_M, START_ZONE_M, readRoutes, project, clock, crossing,
   tripOf, legsOf, scheduledBefore, nextDeparture, binOf, summarize, pick, estimate, busHours, activePairs,
 } from './model.js';
+import { fetchBuses, fetchTimetable, liveFor } from './iett.js';
 
-const API = 'https://iettapi.pcislocked.net/v1';
 const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const ORIGINS = new Set([
   'https://kaanusta.dev', 'https://www.kaanusta.dev', 'https://huzur-otobus.slopedleaf129.chatgpt.site',
@@ -21,12 +24,6 @@ const ORIGINS = new Set([
 let routes;
 const getRoutes = () => (routes ??= readRoutes(page));
 
-// IETT_API can point the Worker at a stand-in server when testing locally.
-async function getJSON(env, path) {
-  const r = await fetch((env.IETT_API || API) + path, { signal: AbortSignal.timeout(8000), headers: { accept: 'application/json' } });
-  if (!r.ok) throw Error(path + ' ' + r.status);
-  return r.json();
-}
 async function readMeta(env, k) {
   const r = await env.DB.prepare('SELECT v, at FROM meta WHERE k = ?').bind(k).first();
   return r ? { v: JSON.parse(r.v), at: r.at } : null;
@@ -41,16 +38,7 @@ async function getTimetable(env, now) {
   if (old && now - old.at < DAY) return old.v;
   try {
     const byDir = {};
-    for (const line of LINES) {
-      const rows = await getJSON(env, '/routes/' + line + '/schedule');
-      byDir[line] = {};
-      for (const dir of ['G', 'D']) {
-        byDir[line][dir] = {};
-        for (const d of ['H', 'C', 'P'])
-          byDir[line][dir][d] = [...new Set(rows.filter((x) => x.direction === dir && x.day_type === d && /^\d\d:\d\d$/.test(x.departure_time)).map((x) => x.departure_time))].sort();
-        if (!byDir[line][dir].H.length) throw Error('empty timetable');
-      }
-    }
+    for (const line of LINES) byDir[line] = await fetchTimetable(env, line);
     await putMeta(env, 'timetable', byDir, now).run();
     return byDir;
   } catch {
@@ -91,12 +79,12 @@ function histFor(stats, stop, line, rem) {
 async function record(env, now) {
   const R = getRoutes(), stopIds = Object.keys(STOPS);
   // Only lines that can have a bus on its way to a Huzur stop now. İETT's own
-  // minutes aren't fetched: the page already has them, and matches our
-  // estimates to them by bus number.
+  // minutes aren't fetched: the page has them from /canli and pairs our
+  // estimates with them line by line.
   const byDir = await getTimetable(env, now), plan = planOf(byDir), active = activePairs(byDir, now);
   const lines = LINES.filter((l) => stopIds.some((s) => active.has(s + '|' + l)));
   if (!lines.length) return { skipped: true };
-  const busRes = await Promise.allSettled(lines.map((l) => getJSON(env, '/routes/' + l + '/buses')));
+  const busRes = await Promise.allSettled(lines.map((l) => fetchBuses(env, l, now)));
   const all = (sql, ...a) => env.DB.prepare(sql).bind(...a).all().then((r) => r.results);
   const [recent, recentPasses] = await Promise.all([
     all('SELECT kapino, stop, line, t, rem, term FROM pos WHERE t > ?', now - 20 * MIN),
@@ -112,13 +100,12 @@ async function record(env, now) {
   // Where each bus is along the routes that serve a Huzur stop.
   const samples = [];
   busRes.forEach((res, i) => {
-    if (res.status !== 'fulfilled' || !Array.isArray(res.value)) return;
+    if (res.status !== 'fulfilled') return;
     const line = lines[i];
     for (const b of res.value) {
-      const kapino = String(b.kapino ?? ''), lat = Number(b.latitude), lon = Number(b.longitude), t = seenAt(b.last_seen, now);
-      if (!kapino || t == null || (b.route_code && b.route_code !== line) || !(lat > 40.9 && lat < 41.4 && lon > 28.8 && lon < 29.4)) continue;
+      const { kapino, lat, lon, seen: t } = b;
       for (const stop of stopIds) {
-        if (STOPS[stop][line] !== b.direction_letter || !active.has(stop + '|' + line)) continue;
+        if (STOPS[stop][line] !== b.direction || !active.has(stop + '|' + line)) continue;
         const route = R[stop][line], prev = last.get(kapino + '|' + stop);
         const recentPrev = prev && t >= prev.t && t - prev.t <= 6 * MIN && prev.rem > -300;
         const p = project(route, [lat, lon], recentPrev ? route.stopS - prev.rem : null);
@@ -162,8 +149,7 @@ async function record(env, now) {
   const fresh = await all('SELECT stop, line, rem, mins FROM leg WHERE pass_t > ?', now - HOUR);
   const latest = { checkedAt: now, stops: {} };
   for (const stop of stopIds) {
-    // One row per bus still on its way, keyed by its fleet number (kapino),
-    // which the page also gets from İETT's arrivals list.
+    // One row per bus still on its way.
     const arrivals = samples.filter((s) => s.stop === stop && s.rem > AT_STOP_M).map((s) => {
       let est = null, from = null;
       if (!s.term) {
@@ -234,6 +220,15 @@ export default {
       if (!cached || Date.now() - cached.read > 15000) cached = { read: Date.now(), latest: (await readMeta(env, 'latest'))?.v ?? null };
       const l = cached.latest;
       return respond(req, l ? { checkedAt: l.checkedAt, ...l.stops[stop] } : { checkedAt: null, arrivals: [] });
+    }
+    if (u.pathname === '/canli') {
+      const stop = u.searchParams.get('durak');
+      if (!Object.hasOwn(STOPS, stop ?? '')) return respond(req, { error: 'Bilinmeyen durak' }, 400);
+      return respond(req, await liveFor(env, stop, STOPS[stop], Date.now()));
+    }
+    if (u.pathname === '/tarife') {
+      const byDir = await getTimetable(env, Date.now());
+      return byDir ? respond(req, byDir) : respond(req, { error: 'Tarife alınamadı' }, 503);
     }
     if (u.pathname === '/durum') {
       const r = await env.DB.prepare(
