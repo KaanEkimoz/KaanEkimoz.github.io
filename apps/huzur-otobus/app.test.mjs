@@ -126,3 +126,10 @@ test('buses at Hacıosman are drawn clear of the metro sign and of each other',a
  for(let i=0;i<at.length;i++)for(let j=0;j<i;j++)assert.ok(Math.abs(at[i].x-at[j].x)>=40||Math.abs(at[i].y-at[j].y)>=22,i+' covers '+j);
  assert.equal(down[2],0,'a bus on its own stays on its spot');
 });
+test('rows without a measured bus take the usual correction, and keep what İETT said',async()=>{
+ const s=await pageFns('function usualTimes(','function rideTimes(');
+ assert.deepEqual(plain(s.usualTimes([{line:'25A',minutes:20,usual:24},{line:'25Y',minutes:9},{line:'25A',minutes:7,iett:5,usual:6},{line:'25Y',minutes:null}])),
+  [{line:'25A',minutes:24,usual:24,iett:20},{line:'25Y',minutes:9},{line:'25A',minutes:7,iett:5,usual:6},{line:'25Y',minutes:null}]);
+ const html=await (await app.fetch(new Request('https://service.test/'))).text();
+ assert.match(html,/usualTimes\(measured\(/,'the list uses it');
+});

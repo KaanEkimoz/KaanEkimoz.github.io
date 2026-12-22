@@ -1,7 +1,8 @@
 // İETT's own public sources, no key needed: the stop page on iett.istanbul for
 // arrival minutes, and İBB's open data services for bus positions and the
 // timetable. (iett-middle asks for an API key since December 2026.)
-import { seenAt } from './model.js';
+import { clock, seenAt } from './model.js';
+import correction from './correction.json' with { type: 'json' };
 
 const SITE = 'https://iett.istanbul', IBB = 'https://api.ibb.gov.tr/iett';
 
@@ -71,6 +72,14 @@ export const fetchArrivals = async (env, stop) => parseArrivals(await text((env.
 export const fetchBuses = async (env, line, now, wait) => parseBuses(await soap(env, '/FiloDurum/SeferGerceklesme.asmx', 'GetHatOtoKonum_json', line, wait), line, now);
 export const fetchTimetable = async (env, line) => parseTimetable(await soap(env, '/UlasimAnaVeri/PlanlananSeferSaati.asmx', 'GetPlanlananSeferSaati_json', line));
 
+// İETT's minutes corrected by how far they were off at this hour of this kind of
+// day (../correction.mjs), or null where there is nothing to correct.
+export function corrected(stop, minutes, now, table = correction) {
+  if (!Number.isInteger(minutes)) return null;
+  const c = clock(now), shift = table[stop]?.[c.dg]?.[c.hour]?.[minutes - 3];
+  return shift ? Math.max(1, minutes + shift) : null;
+}
+
 // What the page shows for a stop. Each source is asked about once per 25 s
 // however many people have the page open. Only finished answers are kept: a
 // Worker can't wait on another request's fetch. A source that failed is left
@@ -96,7 +105,7 @@ export async function liveFor(env, stop, directions, now) {
   const ok = b.filter((x) => x.status === 'fulfilled');
   return {
     checkedAt: now,
-    arrivals: a.status === 'fulfilled' ? a.value : null,
+    arrivals: a.status === 'fulfilled' ? a.value.map((r) => { const usual = corrected(stop, r.minutes, now); return usual == null ? r : { ...r, usual }; }) : null,
     buses: ok.length
       ? ok.flatMap((x) => x.value).filter((x) => x.direction === directions[x.line] && now - x.seen <= FRESH).map(({ line, lat, lon, seen, direction }) => ({ line, lat, lon, seen, direction }))
       : null,

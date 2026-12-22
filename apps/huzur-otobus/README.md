@@ -27,7 +27,7 @@ Sayfa `/tahmin?durak=<durak>` adresinden şunları alır:
 - Hacıosman’da bekleyen otobüs için sıradaki kalkış saati ile ölçülen kalkış-varış süresi kullanılır.
 - Planlı (≈) satırlar için 4 dk yerine ölçülen kalkış-varış süresi kullanılır.
 
-Bir mesafe ve saat için en az 4 ölçüm yoksa (ya da Worker’a ulaşılamazsa) sayfa İETT’nin dakikasını gösterir. Ölçülen süre İETT’den 2 dk veya daha fazla farklıysa satırda “İETT tahmini N dk” notu çıkar. `/durum` kaç geçiş ölçüldüğünü gösterir. Ham konumlar 2 gün, ölçümler 120 gün tutulur; sayfayı kullananlarla ilgili hiçbir şey kaydedilmez.
+Bir otobüs için ölçüm yoksa (konum gelmediğinde hiç yoktur) sayfa İETT’nin dakikasını geçmişteki sapmasına göre düzeltir: `/canli` satırlarındaki `usual`, 5–12 Aralık 2026’daki 15.121 karşılaştırmadan `olcum/correction.mjs` ile üretilen `olcum/src/correction.json` tablosundan gelir (durak, gün tipi, saat ve İETT’nin dediği dakikaya göre; en az iki ayrı günün verisi gerekir, bu yüzden pazar için düzeltme yok). Otobüs kaçırtmamak için sapmanın ortası değil %40’lık noktası kullanılır. Her günü diğer günlerin verisiyle sınayınca Hacıosman yönünde ortalama hata 2,5 dk’dan 2,2 dk’ya, 5 dk ve üzeri gecikme %12’den %9’a indi. Tablo sabittir, kendiliğinden güncellenmez. Düzeltme de yoksa İETT’nin dakikası olduğu gibi görünür. Ölçülen süre İETT’den 2 dk veya daha fazla farklıysa satırda “İETT tahmini N dk” notu çıkar. `/durum` kaç geçiş ölçüldüğünü gösterir. Ham konumlar 2 gün, ölçümler 120 gün tutulur; sayfayı kullananlarla ilgili hiçbir şey kaydedilmez.
 
 ```sh
 cd olcum
