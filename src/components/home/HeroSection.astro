@@ -134,8 +134,8 @@ const stackOld = [
   .hero-in {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 330px;
-    gap: 56px;
+    grid-template-columns: minmax(0, 520px) minmax(0, 400px);
+    gap: clamp(40px, 7vw, 92px);
     align-items: center;
     min-height: max(560px, calc(100svh - 58px));
     padding-block: 40px 140px;
@@ -285,6 +285,8 @@ const stackOld = [
   }
   .tags {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 5px;
     margin: 3px 0;
   }
@@ -294,6 +296,14 @@ const stackOld = [
     font-size: 0.74rem;
     color: rgb(var(--text-200));
     background: rgb(var(--text-100) / 0.08);
+  }
+  /* What it is (game or app) comes first, larger and in colour. */
+  .now .tags small:first-child {
+    padding: 2px 9px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #fff;
+    background: #7c3aed;
   }
 
   .grid {

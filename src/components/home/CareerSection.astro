@@ -468,13 +468,32 @@ const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; retur
   }
   .works ul {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-    gap: 12px 20px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
   }
   .works a {
     display: flex;
     align-items: center;
     gap: 12px;
+    height: 100%;
+    padding: 8px;
+    border-radius: 10px;
+    border: 1px solid rgb(var(--border));
+    background: rgb(var(--bg-elev-2) / 0.5);
+    transition: border-color 0.2s;
+  }
+  .works a:hover {
+    border-color: rgb(var(--accent-1));
+  }
+  @media (max-width: 1000px) {
+    .works ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 520px) {
+    .works ul {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   .works :global(img) {
     flex: none;
