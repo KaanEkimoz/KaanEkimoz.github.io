@@ -1,11 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 276 276" role="img" aria-label="kaanusta.dev">
-  <g transform="translate(-927 -603)">
-    <path fill="#3D7BFF" d="M1065 615q8 0 16 4l84 41q13 6 13 23v107q0 16-15 24l-83 49q-15 9-30 0l-85-47q-15-8-15-25V682q0-16 14-23l86-40q8-4 15-4Z"/>
-    <path fill="#13CDE9" d="m1065 723 103-55q10 5 10 15v107q0 16-15 24l-83 49q-15 9-30 0l-8-5q23 5 23-17z"/>
-    <path fill="#818CF8" d="M1065 615q8 0 16 4l84 41q12 6-1 15l-83 46q-16 9-32 0l-83-44q-17-9-2-18l86-40q8-4 15-4Z"/>
-    <g fill="none" stroke="#FFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M980 713v87m1-35 54-32m-48 29 49 62"/>
-      <path d="M1098 747v48c0 15 11 17 25 9 21-12 30-24 30-40v-51"/>
-    </g>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="kaanusta.dev"><rect width="32" height="32" rx="6" fill="#3d7bff"/><path d="M9.5 7h4.6v7l6-7h5.6l-7 8 7.4 10h-5.7l-4.9-6.9-1.4 1.6V25H9.5Z"/></svg>

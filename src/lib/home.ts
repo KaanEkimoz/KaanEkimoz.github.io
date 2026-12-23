@@ -14,24 +14,23 @@ export const pick = (v: L10n | string, lang: Lang): string => (typeof v === 'str
 export const copy = {
   hero: {
     hi: { en: "Hi, I'm Kaan", tr: 'Merhaba, ben Kaan' },
-    title: { en: 'Full-Stack Developer', tr: 'Full-Stack Developer' },
+    title: { en: 'Developer', tr: 'Developer' },
     lede: {
-      en: "Based in Istanbul, I build end-to-end products. By collaborating with AI coding agents, I manage everything from database architecture to UI design, code review, and testing.",
-      tr: "İstanbul'da ürünleri baştan sona geliştiriyorum. Yapay zekâ kodlama ajanlarıyla birlikte çalışıyorum; veritabanı mimarisinden arayüz tasarımına, kod incelemesinden testlere kadar her şeyi ben yönetiyorum.",
+      en: 'I work together with AI agents. We run the whole process as a team, from the first idea to release.',
+      tr: 'Yapay zekâ ajanlarıyla birlikte çalışıyorum. Fikirden yayına kadar bütün süreci uçtan uca beraber yönetiyoruz.',
     },
     stats: [
       { n: { en: '30+', tr: '30+' }, l: { en: 'Projects', tr: 'Proje' } },
-      { n: { en: '5,000+', tr: '5.000+' }, l: { en: 'Commits', tr: 'Commit' } },
       { n: { en: '6+ yrs', tr: '6+ yıl' }, l: { en: 'Experience', tr: 'Deneyim' } },
     ],
-    note: { en: 'better code, better tomorrow :)', tr: 'daha iyi kod, daha iyi yarın :)' },
     now: { en: 'Currently Working On', tr: 'Üzerine Çalışıyorum' },
-    nowGame: { en: 'Lane defense game', tr: 'Şerit savunma oyunu' },
-    nowFreelance: { en: '2 freelance projects', tr: '2 freelance proje' },
-    nowPrivate: { en: 'Private for now', tr: 'Şimdilik gizli' },
+    nowTags: { en: ['Defense', 'Strategy', 'Game'], tr: ['Defense', 'Strateji', 'Oyun'] },
+    nowFreelance: { en: '2 Freelance Projects', tr: '2 Freelance Proje' },
+    nowPrivate: { en: 'Private', tr: 'Gizli' },
     nowLink: { en: 'View Project', tr: 'Projeyi Gör' },
-    stack: { en: 'Tech Stack', tr: 'Tech Stack' },
-    photoNote: { en: 'same guy, bigger dreams :)', tr: 'aynı Kaan, daha büyük hayaller :)' },
+    stackNew: { en: 'New Tech Stack', tr: 'New Tech Stack' },
+    stackOld: { en: 'Old Tech Stack', tr: 'Old Tech Stack' },
+    photoNote: { en: 'Working on projects that can help people', tr: 'İnsanlara yararlı olabilecek projeler peşinde' },
   },
   ask: {
     title: { en: 'About me', tr: 'Hakkımda' },
@@ -40,8 +39,8 @@ export const copy = {
     title: { en: 'How I use AI', tr: 'Yapay zekâyı nasıl kullanıyorum' },
     body: [
       {
-        en: "I've been building with AI coding agents for two years. Every day I use Claude Code with MCP, split bigger changes across several agents, and run local models with Ollama when they're enough. I write my own agent skills for the parts of my work I keep repeating, and I've shipped LLM features to real users.",
-        tr: "İki yıldır yapay zekâ kodlama ajanlarıyla çalışıyorum. Her gün MCP ile Claude Code kullanıyorum; büyük değişiklikleri birkaç ajana bölüyorum, yeterli olduğunda Ollama ile yerel modeller çalıştırıyorum. Sık tekrarladığım işler için kendi agent skill'lerimi yazıyorum, gerçek kullanıcılara LLM özellikleri de sundum.",
+        en: "I work with agents. I hand each one a different job: one writes code, one tests, one researches. I use context engineering to give them only what the job needs, which keeps token use low. I keep trying new tools as they come out, and I also make audio, video and images with AI.",
+        tr: "Ajanlarla çalışıyorum. Her birine ayrı bir iş veriyorum: biri kod yazıyor, biri test ediyor, biri araştırıyor. Kontekst mühendisliğiyle ajana yalnızca işine yarayan bilgiyi veriyor, böylece token kullanımını düşük tutuyorum. Yeni çıkan teknolojileri sürekli deniyorum; yapay zekâyla ses, video ve görsel de üretiyorum.",
       },
     ],
     studio: {
@@ -79,9 +78,12 @@ export const copy = {
     prev: { en: 'Previous step', tr: 'Önceki adım' },
     next: { en: 'Next step', tr: 'Sonraki adım' },
     step: { en: 'Step', tr: 'Adım' },
+    projects: { en: 'Projects from this period', tr: 'Bu dönemden projeler' },
   },
   skills: {
     title: { en: 'Tech Stack', tr: 'Tech Stack' },
+    fresh: { en: 'New Tech Stack', tr: 'New Tech Stack' },
+    old: { en: 'Old Tech Stack', tr: 'Old Tech Stack' },
   },
   projects: {
     title: { en: 'My Projects', tr: 'Projelerim' },
@@ -108,8 +110,8 @@ export const copy = {
     all: { en: 'All posts →', tr: 'Tüm yazılar →' },
   },
   contact: {
-    title: { en: "Let's build something", tr: 'Birlikte bir şey yapalım' },
-    lede: { en: 'Have a project or an idea, or just want to say hi? Write to me.', tr: 'Bir projen ya da fikrin varsa, ya da sadece merhaba demek istersen yaz.' },
+    title: { en: "Let's work together", tr: 'Birlikte çalışalım' },
+    lede: { en: 'Good ideas start with a message. Write to me if you want to do a project together, or just to say hi.', tr: 'İyi fikirler bir mesajla başlar. Birlikte bir proje yapmak ya da sadece merhaba demek istersen yaz.' },
     send: { en: 'Send me an email', tr: 'E-posta gönder' },
     copy: { en: 'Copy', tr: 'Kopyala' },
     copied: { en: 'Copied', tr: 'Kopyalandı' },
@@ -118,15 +120,14 @@ export const copy = {
     location: { en: 'Location', tr: 'Konum' },
     place: { en: 'Istanbul, Türkiye · GMT+3', tr: 'İstanbul, Türkiye · GMT+3' },
     socials: { en: 'Elsewhere', tr: 'Sosyal' },
-    note: { en: 'good ideas start with a message :)', tr: 'iyi fikirler bir mesajla başlar :)' },
   },
   resume: {
     title: { en: 'Resume', tr: 'Özgeçmiş' },
-    metaDescription: { en: 'Resume of Kaan Usta, full-stack developer in Istanbul.', tr: "Kaan Usta'nın özgeçmişi; İstanbul'da full-stack developer." },
+    metaDescription: { en: 'Resume of Kaan Usta, developer in Istanbul.', tr: "Kaan Usta'nın özgeçmişi; İstanbul'da yaşayan bir geliştirici." },
     print: { en: 'Download PDF', tr: 'PDF indir' },
     summary: {
-      en: "Full-stack developer in Istanbul. Since June 2026 I've been building Patimania, a pet-services marketplace with a website, an iOS and Android app, and business and admin panels. I build with AI coding agents and check the work with tests and CI guards I wrote myself. Before that I spent six years making games in Unity.",
-      tr: "İstanbul'da full-stack geliştiriciyim. Haziran 2026'dan beri web sitesi, iOS ve Android uygulaması, işletme ve yönetim panelinden oluşan bir pet hizmetleri pazaryeri olan Patimania'yı geliştiriyorum. Yapay zekâ kodlama ajanlarıyla geliştiriyor, işi kendi yazdığım testler ve CI nöbetçileriyle denetliyorum. Öncesinde altı yıl Unity ile oyun geliştirdim.",
+      en: "Developer in Istanbul, freelancing since January 2026. I build web, mobile, desktop and game projects together with AI agents: I plan the work, split it between them, and check the result with tests and CI guards I wrote myself. Since June 2026 that includes Patimania, a pet-services marketplace. Before that I spent six years making games in Unity.",
+      tr: "İstanbul'da yaşayan bir geliştiriciyim, Ocak 2026'dan beri freelance çalışıyorum. Yapay zekâ ajanlarıyla birlikte web, mobil, masaüstü ve oyun projeleri geliştiriyorum: işi planlayıp ajanlara bölüyor, sonucu kendi yazdığım testler ve CI nöbetçileriyle denetliyorum. Haziran 2026'dan beri bir pet hizmetleri pazaryeri olan Patimania da bu projelerden biri. Öncesinde altı yıl Unity ile oyun geliştirdim.",
     },
     experience: { en: 'Experience', tr: 'Deneyim' },
     education: { en: 'Education', tr: 'Eğitim' },
@@ -136,6 +137,7 @@ export const copy = {
     languages: { en: 'Languages', tr: 'Diller' },
     languagesValue: { en: 'Turkish · English', tr: 'Türkçe · İngilizce' },
     links: { en: 'Links', tr: 'Bağlantılar' },
+    patimaniaTitle: { en: 'Patimania · since June 2026', tr: "Patimania · Haziran 2026'dan beri" },
     patimania: [
       {
         en: 'Designed and built the product: NestJS API (32 modules), Next.js website (128 routes), React Native + Expo app (45 screens), business and admin panels.',
@@ -172,18 +174,18 @@ export const QA: { id: string; q: L10n; a: L10n; stats?: Record<Lang, string[]>;
     id: 'what',
     q: { en: 'What do I do?', tr: 'Ne yapıyorum?' },
     a: {
-      en: "I'm a full-stack developer in Istanbul. I build complete products: the backend, the web and mobile apps, and the pipeline that ships them. AI coding agents help me write the code; the architecture, review and tests stay with me.",
-      tr: "İstanbul'da full-stack geliştiriciyim. Arka uç, web ve mobil uygulama, yayın altyapısıyla ürünün tamamını geliştiriyorum. Kodu yapay zekâ ajanlarıyla yazıyorum; mimari, kod incelemesi ve testler bende.",
+      en: "I build web, mobile and game projects together with AI agents. I plan the work, split it between agents, then review and test what comes back. I've been freelancing since January 2026.",
+      tr: "Yapay zekâ ajanlarıyla birlikte web, mobil ve oyun projeleri geliştiriyorum. İşi ben planlayıp ajanlara bölüyorum, çıkan sonucu inceleyip test ediyorum. Ocak 2026'dan beri freelance çalışıyorum.",
     },
-    stats: { en: ['30+ projects', '5,000+ commits', '6+ yrs experience'], tr: ['30+ proje', '5.000+ commit', '6+ yıl deneyim'] },
+    stats: { en: ['30+ projects', '6+ yrs experience'], tr: ['30+ proje', '6+ yıl deneyim'] },
     src: ['career'],
   },
   {
     id: 'now',
     q: { en: 'What am I working on?', tr: 'Şu an ne üzerinde çalışıyorum?' },
     a: {
-      en: "Mini Crowns, a five-lane castle defense game I'm building in Unity 6: you send an army of chibi soldiers against four enemy kingdoms and grow your castle from a wooden palisade into a white-and-gold citadel during the match. Alongside it I'm working on two freelance projects I can't share yet.",
-      tr: "Mini Crowns: Unity 6 ile geliştirdiğim beş şeritli bir kale savunma oyunu. Chibi askerlerden kurduğun orduyu dört düşman krallığa gönderiyorsun, maç sırasında da kalen ahşap bir çitten beyaz-altın bir hisara dönüşüyor. Bunun yanında henüz paylaşamadığım iki freelance proje üzerinde çalışıyorum.",
+      en: "Mini Crowns, a five-lane castle defense game in Unity 6. I use Claude Code with Unity MCP inside the editor and Meshy AI in the art pipeline. Alongside it I have two private freelance projects.",
+      tr: "Mini Crowns: Unity 6 ile geliştirdiğim beş şeritli bir kale savunma oyunu. Editörde Unity MCP ile Claude Code'u, sanat tarafında Meshy AI'ı kullanıyorum. Yanında gizli iki freelance proje daha var.",
     },
     src: [],
   },
@@ -191,8 +193,8 @@ export const QA: { id: string; q: L10n; a: L10n; stats?: Record<Lang, string[]>;
     id: 'skills',
     q: { en: 'What are my skills?', tr: 'Yeteneklerim neler?' },
     a: {
-      en: 'Turning ideas into products people use, and keeping them running: data models where the database refuses bad states, web and mobile apps shipped to Google Play and TestFlight, and CI checks that catch mistakes before release. Games taught me to care about performance and feel. I work well with designers and artists, and studied entirely in English.',
-      tr: "Fikirleri insanların kullandığı ürünlere çevirmek ve ayakta tutmak: hatalı durumları veritabanının reddettiği veri modelleri, Google Play ve TestFlight'a çıkan web ve mobil uygulamalar, hataları yayından önce yakalayan CI kontrolleri. Oyunlar bana performansı ve kullanım hissini önemsetti. Tasarımcı ve sanatçılarla iyi çalışırım; üniversiteyi tamamen İngilizce okudum.",
+      en: "Running AI agents: splitting a big job between them, giving each the right context, connecting tools through MCP and writing skills for work I repeat. Six years of building games and software helps me judge what they produce.",
+      tr: "Yapay zekâ ajanlarını yönetmek: büyük bir işi ajanlara bölmek, her birine doğru konteksti vermek, MCP ile araçları bağlamak ve tekrar eden işler için skill yazmak. Altı yıldır oyun ve yazılım geliştirdiğim için çıkan işin iyi olup olmadığını da görebiliyorum.",
     },
     src: ['skills'],
   },
@@ -200,8 +202,8 @@ export const QA: { id: string; q: L10n; a: L10n; stats?: Record<Lang, string[]>;
     id: 'stack',
     q: { en: "What's my stack?", tr: 'Hangi teknolojileri kullanıyorum?' },
     a: {
-      en: 'Mostly TypeScript: NestJS, Prisma and PostgreSQL on the backend, Next.js and React on the web, React Native with Expo on mobile, Docker and GitHub Actions to ship. I also work with C# and .NET, and spent six years in Unity before that.',
-      tr: 'Ağırlıklı olarak TypeScript: arka uçta NestJS, Prisma ve PostgreSQL; webde Next.js ve React; mobilde Expo ile React Native; yayın için Docker ve GitHub Actions. C# ve .NET ile de çalışıyorum; öncesinde altı yıl Unity kullandım.',
+      en: "These days mostly agents: Claude Code, Codex, Gemini and local models with Ollama, connected to my tools through MCP. Underneath are the things I know from before: TypeScript, Next.js, NestJS, PostgreSQL, React Native, C# and Unity.",
+      tr: "Artık ağırlık ajanlarda: Claude Code, Codex, Gemini ve Ollama ile yerel modeller; hepsini MCP ile araçlarıma bağlıyorum. Altında eskiden beri kullandıklarım var: TypeScript, Next.js, NestJS, PostgreSQL, React Native, C# ve Unity.",
     },
     src: ['skills'],
   },
@@ -209,8 +211,8 @@ export const QA: { id: string; q: L10n; a: L10n; stats?: Record<Lang, string[]>;
     id: 'ai',
     q: { en: 'How do I use AI?', tr: 'Yapay zekâyı nasıl kullanıyorum?' },
     a: {
-      en: "Every day: Claude Code, MCP and agent skills I write myself, and I've shipped LLM features to real users. Agents write code fast; the architecture, review and tests stay with me, and I decide what goes live.",
-      tr: "Her gün: Claude Code, MCP ve kendi yazdığım agent skill'ler; gerçek kullanıcılara LLM özellikleri de sundum. Ajanlar kodu hızlı yazıyor; mimari, kod incelemesi ve testler bende, neyin yayına çıkacağına ben karar veriyorum.",
+      en: "I give agents different jobs and run them side by side. Context engineering keeps token use low, and my own skills cover the work I repeat. I also make audio, video and images with AI. What goes live is my decision.",
+      tr: "Ajanlara farklı işler verip aynı anda çalıştırıyorum. Kontekst mühendisliğiyle token kullanımını düşürüyor, tekrar eden işleri kendi yazdığım skill'lere bırakıyorum. Ses, video ve görsel de üretiyorum. Neyin yayına çıkacağına ben karar veriyorum.",
     },
     src: ['method'],
   },
@@ -218,8 +220,8 @@ export const QA: { id: string; q: L10n; a: L10n; stats?: Record<Lang, string[]>;
     id: 'story',
     q: { en: "What's my story?", tr: 'Kısaca hikayem' },
     a: {
-      en: 'I studied Digital Game Design at İstinye University and made Unity games for six years, including Brick Game on Google Play and the roguelike Orbs of The Power. Games taught me performance and how software should feel. After retail systems at a grocery chain, I now build full-stack web and mobile products.',
-      tr: "İstinye Üniversitesi'nde Dijital Oyun Tasarımı okudum ve altı yıl Unity ile oyun geliştirdim; Google Play'deki Brick Game ve roguelike Orbs of The Power bunlardan. Performansı ve bir yazılımın nasıl hissettirmesi gerektiğini oyunlardan öğrendim. Bir market zincirinde perakende sistemleri üzerinde çalıştıktan sonra şimdi full-stack web ve mobil ürünler geliştiriyorum.",
+      en: "I studied Digital Game Design at İstinye University and made games in Unity, including Brick Game and Orbs of The Power. After working on retail systems at a grocery chain, I went freelance in January 2026. Now I work with AI agents and want to build projects that can help people.",
+      tr: "İstinye Üniversitesi'nde Dijital Oyun Tasarımı okudum, Unity ile Brick Game ve Orbs of The Power gibi oyunlar yaptım. Bir market zincirinde perakende sistemleri üzerinde çalıştıktan sonra Ocak 2026'da freelance çalışmaya başladım. Şimdi yapay zekâ ajanlarıyla çalışıyor, insanlara yararlı olabilecek projeler yapmak istiyorum.",
     },
     src: ['career', 'games'],
   },
@@ -235,13 +237,22 @@ export const QA: { id: string; q: L10n; a: L10n; stats?: Record<Lang, string[]>;
 ];
 
 export const SKILL_GROUPS: { id: string; label: L10n; color: string; items: string[] }[] = [
+  { id: 'ai', label: { en: 'AI', tr: 'Yapay zekâ' }, color: '#3d7bff', items: ['Claude Code', 'MCP', 'Anthropic API', 'Ollama', 'Agent skills'] },
   { id: 'lang', label: { en: 'Languages', tr: 'Diller' }, color: '#60a5fa', items: ['TypeScript', 'JavaScript', 'C#', 'SQL', 'HTML/CSS'] },
   { id: 'back', label: { en: 'Backend', tr: 'Arka uç' }, color: '#22d3ee', items: ['NestJS', 'Node.js', 'PostgreSQL', 'Prisma', 'PostGIS', 'ASP.NET Core', 'SQL Server'] },
   { id: 'front', label: { en: 'Frontend', tr: 'Ön yüz' }, color: '#818cf8', items: ['React', 'Next.js', 'Tailwind', 'Astro', 'Storybook'] },
   { id: 'mob', label: { en: 'Mobile', tr: 'Mobil' }, color: '#a78bfa', items: ['React Native', 'Expo', 'Reanimated', 'NativeWind'] },
-  { id: 'ai', label: { en: 'AI', tr: 'Yapay zekâ' }, color: '#3d7bff', items: ['Claude Code', 'MCP', 'Anthropic API', 'Ollama', 'Agent skills'] },
   { id: 'ops', label: { en: 'DevOps', tr: 'DevOps' }, color: '#2dd4bf', items: ['Docker', 'GitHub Actions', 'nginx', 'Azure', 'Cloudflare', 'MinIO'] },
   { id: 'game', label: { en: 'Games', tr: 'Oyun' }, color: '#94a3b8', items: ['Unity', 'Unreal Engine 5', 'MonoGame', 'DOTween'] },
+];
+
+/** The agent side of the stack; everything here is also on the AI studio map. */
+export const NEW_STACK: { id: string; label: L10n; items: (string | L10n)[] }[] = [
+  { id: 'agents', label: { en: 'AI Agents', tr: 'AI Ajanları' }, items: ['Claude Code', 'Codex', 'Antigravity', 'Gemini', 'Copilot', 'Grok'] },
+  { id: 'arch', label: { en: 'Agent Architecture', tr: 'Ajan Mimarisi' }, items: [{ en: 'Subagents', tr: "Subagent'lar" }, 'Agent Teams', { en: 'Agent skills', tr: "Agent skill'ler" }, { en: 'Context engineering', tr: 'Kontekst mühendisliği' }, { en: 'Project memory', tr: 'Proje hafızası' }] },
+  { id: 'mcp', label: { en: 'MCP Tools', tr: 'MCP Tools' }, items: ['Unity MCP', 'Browser Use', 'Computer Use', 'iOS Simulator', 'macOS MCP', 'Notion'] },
+  { id: 'media', label: { en: 'Media & Design', tr: 'Medya ve Tasarım' }, items: ['Higgsfield', 'Meshy', 'Stitch', 'Canva'] },
+  { id: 'models', label: { en: 'Models & API', tr: 'Modeller ve API' }, items: ['Anthropic API', 'Ollama', 'Qwen', 'Llama', 'DeepSeek'] },
 ];
 
 export const EVALS: { name: L10n; value: number }[] = [
@@ -254,21 +265,21 @@ export const EVALS: { name: L10n; value: number }[] = [
 
 /** Career nodes. `s`/`e` are fractional years; lane 0 software, 1 games, 2 education. `lab` puts the label above (-1) or below (+1). */
 /** Career steps (lane 0 software, 1 games, 2 education). `tools` (four, fanned on hover) and `more` (detail panel only) are keys of TOOLS in CareerSection. */
-export const CAREER: { lane: 0 | 1 | 2; s: number; e: number; title: L10n; at: string; when: L10n; d: L10n; tools: string[]; more?: string[] }[] = [
+export const CAREER: { lane: 0 | 1 | 2; s: number; e: number; title: L10n; at: string; when: L10n; d: L10n; tools: string[]; more?: string[]; projects?: string[] }[] = [
   { lane: 2, s: 2020.0, e: 2024.5, title: { en: 'B.Sc. Digital Game Design', tr: 'Dijital Oyun Tasarımı lisansı' }, at: 'İstinye University', when: { en: '2020 — 2024', tr: '2020 — 2024' },
-    d: { en: 'Taught entirely in English. Where programming and engines became the focus.', tr: 'Eğitim dili tamamen İngilizceydi. Programlama ve oyun motorları burada asıl odağım oldu.' }, tools: ['unity', 'csharp', 'unrealengine', 'design'] },
+    d: { en: 'Taught entirely in English. Where programming and engines became the focus.', tr: 'Eğitim dili tamamen İngilizceydi. Programlama ve oyun motorları burada asıl odağım oldu.' }, tools: ['unity', 'csharp', 'unrealengine', 'design'], projects: ['still'] },
   { lane: 1, s: 2022.25, e: 2022.5, title: { en: 'Jr. Game Developer', tr: 'Jr. Game Developer' }, at: '208 Studios', when: { en: 'Apr — Jun 2022', tr: 'Nis — Haz 2022' },
-    d: { en: 'Hyper-casual games and rapid prototypes, including Draw Rush and Stack Runner.', tr: 'Draw Rush ve Stack Runner dahil hiper-casual oyunlar ve hızlı prototipler.' }, tools: ['unity', 'csharp', 'mobile', 'github'] },
+    d: { en: 'Hyper-casual games and rapid prototypes, including Draw Rush and Stack Runner.', tr: 'Draw Rush ve Stack Runner dahil hiper-casual oyunlar ve hızlı prototipler.' }, tools: ['unity', 'csharp', 'mobile', 'github'], projects: ['draw-rush', 'stack-runner'] },
   { lane: 1, s: 2022.0, e: 2026.85, title: { en: 'Game Developer', tr: 'Game Developer' }, at: 'Ekimoz Games', when: { en: '2022 — now', tr: '2022 — devam' },
-    d: { en: 'Self-published mobile games: publishing, ad mediation and monetisation.', tr: 'Kendi yayımladığım mobil oyunlar: yayıncılık, reklam mediasyonu ve monetizasyon.' }, tools: ['unity', 'csharp', 'googleplay', 'android'], more: ['levelplay', 'iap'] },
+    d: { en: 'Self-published mobile games: publishing, ad mediation and monetisation.', tr: 'Kendi yayımladığım mobil oyunlar: yayıncılık, reklam mediasyonu ve monetizasyon.' }, tools: ['unity', 'csharp', 'googleplay', 'android'], more: ['levelplay', 'iap'], projects: ['brick-game', 'draw-rush'] },
   { lane: 1, s: 2023.33, e: 2023.75, title: { en: 'Unity XR Developer', tr: 'Unity XR Developer' }, at: 'Visionary Spaces', when: { en: 'May — Sep 2023', tr: 'May — Eyl 2023' },
-    d: { en: 'VR scenes and games with physics-based mechanics.', tr: 'Fizik tabanlı mekaniklerle VR sahneleri ve oyunları.' }, tools: ['unity', 'csharp', 'xr', 'physics'] },
+    d: { en: 'VR scenes and games with physics-based mechanics.', tr: 'Fizik tabanlı mekaniklerle VR sahneleri ve oyunları.' }, tools: ['unity', 'csharp', 'xr', 'physics'], projects: ['flex-hit'] },
   { lane: 1, s: 2024.83, e: 2025.83, title: { en: 'Unity Developer', tr: 'Unity Developer' }, at: 'YTÜ DOGDOK', when: { en: 'Nov 2024 — Oct 2025', tr: 'Kas 2024 — Eki 2025' },
-    d: { en: 'Core gameplay systems for mobile games in a team of three.', tr: 'Üç kişilik ekipte mobil oyunların temel oynanış sistemleri.' }, tools: ['unity', 'csharp', 'mobile', 'gameplay'] },
+    d: { en: 'Core gameplay systems for mobile games in a team of three.', tr: 'Üç kişilik ekipte mobil oyunların temel oynanış sistemleri.' }, tools: ['unity', 'csharp', 'mobile', 'gameplay'], projects: ['orbs-of-the-power'] },
   { lane: 0, s: 2025.83, e: 2026.08, title: { en: 'Retail Technology Specialist', tr: 'Perakende Teknolojileri Uzmanı' }, at: 'Gurmenin Sepeti', when: { en: 'Nov 2025 — Jan 2026', tr: 'Kas 2025 — Oca 2026' },
     d: { en: "Took a grocery chain's POS, barcode and scale systems live across its stores, plus its online sales system.", tr: 'Market zincirinin kasa, barkod ve terazi sistemlerini mağazalarda canlıya aldım; online satış sistemini de yayına açtım.' }, tools: ['pos', 'barcode', 'scale', 'cart'] },
-  { lane: 0, s: 2026.42, e: 2026.85, title: { en: 'Full-Stack Developer', tr: 'Full-Stack Developer' }, at: 'Patimania', when: { en: 'Jun 2026 — now', tr: 'Haz 2026 — devam' },
-    d: { en: 'Architecture, backend, web, mobile, design system, escrow payments and CI/CD.', tr: 'Mimari, arka uç, web, mobil, tasarım sistemi, Ödeme Güvencesi altyapısı ve CI/CD.' }, tools: ['nextdotjs', 'nestjs', 'postgresql', 'expo'], more: ['typescript', 'react', 'prisma', 'docker', 'nginx', 'githubactions', 'minio', 'iyzico'] },
+  { lane: 0, s: 2026.0, e: 2026.98, title: { en: 'Freelance Developer', tr: 'Freelance Developer' }, at: 'Freelance', when: { en: 'Jan 2026 — now', tr: 'Oca 2026 — devam' },
+    d: { en: 'Web, mobile, desktop and game projects, built together with AI agents.', tr: 'Yapay zekâ ajanlarıyla birlikte geliştirdiğim web, mobil, masaüstü ve oyun projeleri.' }, tools: ['claude', 'mcp', 'nextdotjs', 'unity'], more: ['typescript', 'nestjs', 'postgresql', 'expo', 'react', 'docker', 'githubactions'], projects: ['mini-crowns', 'patimania', 'battery-health', 'ai-usage-tracker'] },
 ];
 
 export const PATIMANIA_MODULES =

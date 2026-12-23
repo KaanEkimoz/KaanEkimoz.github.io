@@ -104,9 +104,9 @@ const en: Dict = {
   },
   toggle: { theme: 'Toggle theme', language: 'Toggle language' },
   meta: {
-    siteTitle: 'Kaan Usta — Full-Stack Developer',
+    siteTitle: 'Kaan Usta — Developer',
     siteDescription:
-      'Full-stack developer in Istanbul. I build and ship complete products: NestJS and PostgreSQL backends, Next.js web apps, React Native mobile apps and the pipelines that deploy them.',
+      'Developer in Istanbul. I build web, mobile and game projects together with AI agents, from the first idea to release.',
     blogTitle: 'Blog',
     blogDescription: 'Devlogs, build notes and things I learned shipping software.',
     projectsTitle: 'Projects',
@@ -161,9 +161,9 @@ const tr: Dict = {
   },
   toggle: { theme: 'Temayı değiştir', language: 'Dili değiştir' },
   meta: {
-    siteTitle: 'Kaan Usta — Full-Stack Developer',
+    siteTitle: 'Kaan Usta — Developer',
     siteDescription:
-      "İstanbul'da full-stack geliştiriciyim. Ürünleri uçtan uca kurup yayına alıyorum: NestJS ve PostgreSQL arka uçlar, Next.js web uygulamaları, React Native mobil uygulamalar ve bunları dağıtan altyapı.",
+      "İstanbul'da yaşayan bir geliştiriciyim. Yapay zekâ ajanlarıyla birlikte web, mobil ve oyun projeleri geliştiriyor, fikirden yayına kadar bütün süreci yönetiyorum.",
     blogTitle: 'Blog',
     blogDescription: 'Geliştirme günlüklerim, yapım notlarım ve yazılım yayımlarken öğrendiklerim.',
     projectsTitle: 'Projeler',

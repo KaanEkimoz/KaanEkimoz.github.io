@@ -39,7 +39,7 @@ const labels = {
     --muted: #8794b3;
     --dim: #56627f;
     --ground: #060912;
-    --human: #ffd8a8;
+    --human: #8fa9dc;
     --a-cc: #ee8a5b;
     --a-local: #c6ef6a;
     --a-agy: #6aa8ff;
@@ -47,18 +47,18 @@ const labels = {
     --a-gem: #b49cff;
     --a-copilot: #a9bbd8;
     --a-grok: #eef1f7;
-    --agents: #5ad1f2;
-    --mcp: #4fe0a1;
-    --skills: #ff86c0;
-    --langs: #ffd166;
-    --infra: #7fa7ff;
-    --outputs: #ffa25c;
-    --users: #ff6f7d;
+    --agents: #8fa9dc;
+    --mcp: #8fa9dc;
+    --skills: #8fa9dc;
+    --langs: #8fa9dc;
+    --infra: #8fa9dc;
+    --outputs: #8fa9dc;
+    --users: #5c8dff;
     position: relative;
     border: 1px solid var(--line);
     border-radius: 18px;
     overflow: hidden;
-    background: radial-gradient(1200px 600px at 50% 45%, var(--panel) 0%, var(--ground) 70%);
+    background: var(--panel);
   }
   .studio::before {
     content: '';
@@ -66,7 +66,7 @@ const labels = {
     inset: 0;
     pointer-events: none;
     opacity: 0.35;
-    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-image: none;
     background-size: 48px 48px;
     -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
     mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
@@ -80,7 +80,7 @@ const labels = {
     --muted: #4a5878;
     --dim: #8a96b3;
     --ground: #eef2fb;
-    --human: #d9822b;
+    --human: #4a68ab;
     --a-cc: #d9622b;
     --a-local: #6d9e14;
     --a-agy: #2f6fe0;
@@ -88,13 +88,13 @@ const labels = {
     --a-gem: #7a5cf0;
     --a-copilot: #5a6f93;
     --a-grok: #2b3245;
-    --agents: #0e9fbf;
-    --mcp: #12a06a;
-    --skills: #d6458f;
-    --langs: #b88400;
-    --infra: #3b63d8;
-    --outputs: #e0711f;
-    --users: #e0384a;
+    --agents: #4a68ab;
+    --mcp: #4a68ab;
+    --skills: #4a68ab;
+    --langs: #4a68ab;
+    --infra: #4a68ab;
+    --outputs: #4a68ab;
+    --users: #2459e8;
   }
   /* Same shape as the canvas the layout was arranged on (1318×803). */
   canvas {
@@ -337,12 +337,12 @@ const labels = {
     const roundRect = (x: number, y: number, w: number, h: number, r: number) => {
       ctx!.beginPath(); ctx!.moveTo(x + r, y); ctx!.arcTo(x + w, y, x + w, y + h, r); ctx!.arcTo(x + w, y + h, x, y + h, r); ctx!.arcTo(x, y + h, x, y, r); ctx!.arcTo(x, y, x + w, y, r); ctx!.closePath();
     };
-    // The site's mark: three linked nodes on a navy tile.
+    // The site's mark: a black K on a blue square.
+    const K = new Path2D('M9.5 7h4.6v7l6-7h5.6l-7 8 7.4 10h-5.7l-4.9-6.9-1.4 1.6V25H9.5Z');
     const drawLogo = (cx: number, cy: number, size: number) => {
       const k = size / 32; ctx!.save(); ctx!.translate(cx - size / 2, cy - size / 2); ctx!.scale(k, k);
-      roundRect(0, 0, 32, 32, 7); ctx!.fillStyle = '#050912'; ctx!.fill();
-      ctx!.strokeStyle = '#7d8bab'; ctx!.lineWidth = 1.8; ctx!.beginPath(); ctx!.moveTo(10.5, 15); ctx!.lineTo(21, 10.5); ctx!.moveTo(10.5, 17); ctx!.lineTo(21, 21.5); ctx!.stroke();
-      ([[8.5, 16, '#22d3ee'], [23, 9.5, '#3d7bff'], [23, 22.5, '#3d7bff']] as [number, number, string][]).forEach(([x, y, c]) => { ctx!.beginPath(); ctx!.arc(x, y, 3.4, 0, 7); ctx!.fillStyle = c; ctx!.fill(); });
+      roundRect(0, 0, 32, 32, 6); ctx!.fillStyle = '#3d7bff'; ctx!.fill();
+      ctx!.fillStyle = '#000'; ctx!.fill(K);
       ctx!.restore();
     };
     const pillSize = (n: Node): [number, number] => {
@@ -395,9 +395,9 @@ const labels = {
       wasMoving = moving;
       if (redraw) { staticKey = key; staticDirty = false; c.clearRect(0, 0, W, H); }
       if (view === 'flow') {
-        c.textBaseline = 'middle'; c.textAlign = 'center'; c.font = `500 11px ${FONT.mono}`;
+        c.textBaseline = 'middle'; c.textAlign = 'center'; c.font = `500 11px ${FONT.body}`;
         STAGE_X.forEach((x, i) => {
-          c.globalAlpha = 0.9; c.fillStyle = css('--muted'); c.fillText((L.stages[i] || '').toLocaleUpperCase(), x * W, 22);
+          c.globalAlpha = 0.9; c.fillStyle = css('--muted'); c.fillText((L.stages[i] || ''), x * W, 22);
           if (i < STAGE_X.length - 1) { c.globalAlpha = 0.5; c.fillStyle = css('--dim'); c.fillText('→', ((x + STAGE_X[i + 1]) * W) / 2, 22); }
         });
         c.globalAlpha = 1;
@@ -437,7 +437,7 @@ const labels = {
           const hr = pr * 2.6 + 2; dirty.push(x - hr, y - hr, hr * 2, hr * 2);
         } else {
           c.fillStyle = col;
-          c.globalAlpha = pa; c.shadowColor = col; c.shadowBlur = 10;
+          c.globalAlpha = pa; c.shadowColor = col; c.shadowBlur = 0;
           c.beginPath(); c.arc(x, y, pr, 0, 7); c.fill(); c.shadowBlur = 0;
         }
       }
@@ -448,19 +448,19 @@ const labels = {
         const col = colorOf(n), isF = n === hover || n === selected;
         if (n.id === 'kaan') {
           const w = kaanW(), h = 66, x = n.x - w / 2, y = n.y - h / 2;
-          c.shadowColor = col; c.shadowBlur = phone ? 22 : 30 + Math.sin(clock * 2) * 10;
+          c.shadowColor = col; c.shadowBlur = 0;
           roundRect(x, y, w, h, 20); c.fillStyle = css('--panel-2'); c.fill(); c.shadowBlur = 0;
           c.strokeStyle = col; c.lineWidth = isF ? 2.4 : 1.8; c.stroke();
           const ir = 17, ix = x + ir + 10;
           drawLogo(ix, n.y, ir * 2);
           c.textAlign = 'left'; c.fillStyle = css('--fg'); c.font = `700 15px ${FONT.display}`;
           c.fillText('Kaan Usta', ix + ir + 9, n.y - 9);
-          c.fillStyle = col; c.font = `500 9.5px ${FONT.mono}`; c.fillText('Developer', ix + ir + 9, n.y + 12);
+          c.fillStyle = col; c.font = `500 9.5px ${FONT.body}`; c.fillText('Developer', ix + ir + 9, n.y + 12);
           return;
         }
         if (n.g === 'ai' || n.g === 'cl' || n.g === 'gx') {
           const [w, h] = pillSize(n), x = n.x - w / 2, y = n.y - h / 2;
-          c.shadowColor = col; c.shadowBlur = phone ? (isF ? 14 : 6) : isF ? 26 : 14 + Math.sin(clock * 2 + n.x * 0.02) * 4;
+          c.shadowColor = col; c.shadowBlur = 0;
           roundRect(x, y, w, h, h / 2); c.fillStyle = css('--panel-2'); c.fill(); c.shadowBlur = 0;
           c.strokeStyle = col; c.lineWidth = isF ? 2.2 : 1.5; c.stroke();
           const tiny = n.g === 'gx', small = n.g === 'cl' || tiny, ic = iconFor(n), is = tiny ? 12 : small ? 14 : 18;
@@ -473,7 +473,7 @@ const labels = {
         if (n.id === 'hub-users') {
           c.font = `700 14px ${FONT.display}`;
           const w = c.measureText(n.label).width + 54, h = 42, x = n.x - w / 2, y = n.y - h / 2;
-          c.shadowColor = col; c.shadowBlur = phone ? 16 : 22 + Math.sin(clock * 2) * 6;
+          c.shadowColor = col; c.shadowBlur = 0;
           roundRect(x, y, w, h, h / 2); c.fillStyle = css('--panel-2'); c.fill(); c.shadowBlur = 0;
           c.strokeStyle = col; c.lineWidth = isF ? 2.4 : 1.8; c.stroke();
           const px = x + 22, py = n.y; c.fillStyle = col;
@@ -506,7 +506,7 @@ const labels = {
         } else if (phone) {
           c.fillStyle = col; c.globalAlpha = al * 0.25; c.beginPath(); c.arc(n.x, n.y, r * 2.1, 0, 7); c.fill();
           c.globalAlpha = al; c.beginPath(); c.arc(n.x, n.y, r, 0, 7); c.fill();
-        } else { c.fillStyle = col; c.shadowColor = col; c.shadowBlur = isF ? 18 : 8; c.beginPath(); c.arc(n.x, n.y, r, 0, 7); c.fill(); c.shadowBlur = 0; }
+        } else { c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 0; c.beginPath(); c.arc(n.x, n.y, r, 0, 7); c.fill(); c.shadowBlur = 0; }
         if (isF) { c.strokeStyle = col; c.globalAlpha = al * 0.6; c.beginPath(); c.arc(n.x, n.y, r + 5 + (phone ? 0 : Math.sin(clock * 4) * 1.5), 0, 7); c.stroke(); c.globalAlpha = al; }
         c.font = `${isF ? 600 : 500} ${narrow() ? 11 : 12}px ${FONT.body}`; c.fillStyle = isF ? css('--fg') : css('--muted');
         c.textAlign = 'left'; label(n.label, n.x + (mic ? 17 : 10), n.y + (phone ? 1 : 0));
@@ -520,7 +520,7 @@ const labels = {
       }
       if (phone && !selected && L.hint) {
         pc.globalAlpha = 0.55 + Math.sin(clock * 2.2) * 0.25; pc.fillStyle = css('--muted'); pc.textAlign = 'center'; pc.textBaseline = 'middle';
-        pc.font = `500 11.5px ${FONT.mono}`; pc.fillText(L.hint, W / 2, hintY);
+        pc.font = `500 11.5px ${FONT.body}`; pc.fillText(L.hint, W / 2, hintY);
         dirty.push(0, hintY - 12, W, 24);
       }
       c.globalAlpha = 1; pc.globalAlpha = 1;

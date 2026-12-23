@@ -76,10 +76,12 @@ const links = [
             <div class="when">{pick(j.when, lang)}</div>
             <div>
               <h3>{pick(j.title, lang)} <span>· {j.at}</span></h3>
-              {j.at === 'Patimania' ? (
-                <ul class="points">{r.patimania.map((p) => <li>{pick(p, lang)}</li>)}</ul>
-              ) : (
-                <p>{pick(j.d, lang)}</p>
+              <p>{pick(j.d, lang)}</p>
+              {j.at === 'Freelance' && (
+                <>
+                  <h4>{pick(r.patimaniaTitle, lang)}</h4>
+                  <ul class="points">{r.patimania.map((p) => <li>{pick(p, lang)}</li>)}</ul>
+                </>
               )}
               <ul class="tools">
                 {[...j.tools, ...(j.more ?? [])].map((t) => (
@@ -275,6 +277,12 @@ const links = [
     font-size: 0.94rem;
     line-height: 1.6;
   }
+  h4 {
+    margin: 10px 0 6px;
+    font: 600 0.92rem Geist, ui-sans-serif, sans-serif;
+    letter-spacing: 0;
+    color: rgb(var(--text-100));
+  }
   .points {
     display: grid;
     gap: 6px;
@@ -438,6 +446,7 @@ const links = [
       --bg-elev-2: 244 247 253;
     }
     :global(html) {
+      color-scheme: light !important; /* else the page margins print black in dark mode */
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
@@ -556,6 +565,10 @@ const links = [
     section > p {
       font-size: 9pt;
       line-height: 1.5;
+    }
+    h4 {
+      margin: 1.5mm 0 1mm;
+      font-size: 9pt;
     }
     .points {
       gap: 1mm;
