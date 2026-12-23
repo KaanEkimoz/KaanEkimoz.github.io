@@ -8,7 +8,7 @@ Personal site and blog for **Kaan Usta** — developer in Istanbul, building web
 
 ## Highlights
 
-- 📈 Plain hero and a pre-written Q&A box
+- 📈 Hero with a live data canvas and a pre-written Q&A box
 - 🧭 AI studio map, career steps with their projects, new and old tech stack
 - 🎮 Seven projects (Patimania + six games) with cover + gallery + lazy-embedded YouTube trailers
 - 🪟 Project modal that fetches and injects detail pages over the current page, with full deep-link + View Transitions support
@@ -46,7 +46,7 @@ src/
     projects/     # per-project cover + gallery images
     portrait-*    # hero photo layers (bg + cut-out) and a square crop
   components/     # Header, Footer, ProjectCard, ProjectModal, ...
-    home/         # home page sections (hero, Q&A, AI studio, career, skills, ...)
+    home/         # home page sections (hero canvas, Q&A, AI studio, career, skills, ...)
   layouts/        # BaseLayout (head, nav, footer)
   views/          # page bodies shared by the EN and TR routes (take a `lang` prop)
   pages/          # EN routes — thin wrappers around views/ (+ chat, Brick Crack privacy/terms pages)

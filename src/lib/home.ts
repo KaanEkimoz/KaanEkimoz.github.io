@@ -30,7 +30,7 @@ export const copy = {
     nowLink: { en: 'View Project', tr: 'Projeyi Gör' },
     stackNew: { en: 'New Tech Stack', tr: 'New Tech Stack' },
     stackOld: { en: 'Old Tech Stack', tr: 'Old Tech Stack' },
-    photoNote: { en: 'Working on projects that can help people', tr: 'İnsanlara yararlı olabilecek projeler peşinde' },
+    photoNote: { en: 'building things that help people\u00a0:)', tr: 'insanlara yararlı projeler peşinde\u00a0:)' },
   },
   ask: {
     title: { en: 'About me', tr: 'Hakkımda' },
@@ -111,7 +111,7 @@ export const copy = {
   },
   contact: {
     title: { en: "Let's work together", tr: 'Birlikte çalışalım' },
-    lede: { en: 'Good ideas start with a message. Write to me if you want to do a project together, or just to say hi.', tr: 'İyi fikirler bir mesajla başlar. Birlikte bir proje yapmak ya da sadece merhaba demek istersen yaz.' },
+    lede: { en: 'Write to me if you want to do a project together, or just to say hi.', tr: 'Birlikte bir proje yapmak ya da sadece merhaba demek istersen yaz.' },
     send: { en: 'Send me an email', tr: 'E-posta gönder' },
     copy: { en: 'Copy', tr: 'Kopyala' },
     copied: { en: 'Copied', tr: 'Kopyalandı' },
@@ -120,6 +120,7 @@ export const copy = {
     location: { en: 'Location', tr: 'Konum' },
     place: { en: 'Istanbul, Türkiye · GMT+3', tr: 'İstanbul, Türkiye · GMT+3' },
     socials: { en: 'Elsewhere', tr: 'Sosyal' },
+    note: { en: 'good ideas start with a message :)', tr: 'iyi fikirler bir mesajla başlar :)' },
   },
   resume: {
     title: { en: 'Resume', tr: 'Özgeçmiş' },
