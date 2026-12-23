@@ -24,7 +24,7 @@ export const copy = {
       { n: { en: '6+ yrs', tr: '6+ yıl' }, l: { en: 'Experience', tr: 'Deneyim' } },
     ],
     now: { en: 'Currently Working On', tr: 'Üzerine Çalışıyorum' },
-    nowTags: { en: ['Defense', 'Strategy', 'Game'], tr: ['Defense', 'Strateji', 'Oyun'] },
+    nowTags: { en: ['Game', 'Defense', 'Strategy'], tr: ['Oyun', 'Savunma', 'Strateji'] },
     nowFreelance: { en: '2 Freelance Projects', tr: '2 Freelance Proje' },
     nowPrivate: { en: 'Private', tr: 'Gizli' },
     nowLink: { en: 'View Project', tr: 'Projeyi Gör' },
