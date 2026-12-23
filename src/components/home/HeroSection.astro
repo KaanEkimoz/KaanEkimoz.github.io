@@ -1,6 +1,9 @@
 ---
+import HeroField from '@components/home/HeroField.astro';
 import { Image } from 'astro:assets';
+import Mark from '@components/Mark.astro';
 import BrandIcon from '@components/BrandIcon.astro';
+import portraitBg from '@/assets/portrait-bg.jpg';
 import portraitMe from '@/assets/portrait-me.webp';
 import mcCover from '@/assets/projects/mini-crowns/cover-square.webp';
 import { copy, pick, QA } from '@lib/home';
@@ -43,9 +46,10 @@ const stackOld = [
 ---
 
 <section class="hero">
+  <HeroField />
   <div class="wrap hero-in">
     <div class="main">
-      <p class="hi">{pick(c.hi, lang)}</p>
+      <p class="hi"><Mark size={22} /><span>{pick(c.hi, lang)}</span> <span aria-hidden="true">👋</span></p>
       <h1>{pick(c.title, lang)}</h1>
       <p class="lede">{pick(c.lede, lang)}</p>
       <dl class="stats">
@@ -70,7 +74,7 @@ const stackOld = [
           <div>
             <p class="label">{pick(label as typeof c.stackNew, lang)}</p>
             <ul class="stack">
-              {(items as typeof stackNew).map((t) => <li><BrandIcon name={t.icon} size={17} />{t.name}</li>)}
+              {(items as typeof stackNew).map((t) => <li><span class="ic"><BrandIcon name={t.icon} size={16} /></span>{t.name}</li>)}
             </ul>
           </div>
         ))}
@@ -87,24 +91,29 @@ const stackOld = [
       </div>
       <div class="ask" data-ask>
         <div class="ask-head">
-          <b><span>{pick(a.title, lang)}</span></b>
+          <b><Mark size={18} /><span>{pick(a.title, lang)}</span></b>
         </div>
         <div class="convo" aria-live="polite" aria-busy="false" data-convo>
           <div class="q" data-q>{first.q}</div>
           <div class="a">
+            <svg class="glyph" viewBox="0 0 26 26" aria-hidden="true"><rect x="0.5" y="0.5" width="25" height="25" rx="8" fill="rgb(var(--accent-1) / 0.14)"></rect><path d="M10 12.2l6-3M10 13.8l6 3" stroke="rgb(var(--text-300))" stroke-width="1.1" fill="none"></path><circle cx="8" cy="13" r="2.2" fill="rgb(var(--accent-2))"></circle><circle cx="18" cy="8.5" r="2.2" fill="rgb(var(--accent-1))"></circle><circle cx="18" cy="17.5" r="2.2" fill="rgb(var(--accent-1))"></circle></svg>
             <div class="text" data-a>{first.a}</div>
           </div>
           <div class="sources" data-sources>
-            {first.src.map((s) => <a class="src in" href={`#${s.id}`}>{s.label}</a>)}
+            {first.src.map((s, i) => <a class="src in" href={`#${s.id}`}><b>{i + 1}</b>{s.label}</a>)}
           </div>
         </div>
       </div>
     </div>
     <figure class="photo" data-parallax>
+      <span class="layer glow" style="--d:1.6" aria-hidden="true"></span>
+      <span class="layer dots dots-a" style="--d:-1.2" aria-hidden="true"></span>
+      <span class="layer dots dots-b" style="--d:0.9" aria-hidden="true"></span>
       <div class="frame">
+        <Image class="layer scene" style="--d:-0.35" src={portraitBg} alt="" widths={[480, 800, 1200]} sizes="(min-width: 860px) 460px, 100vw" />
         <Image class="layer me" style="--d:0.9" src={portraitMe} alt="Kaan Usta" widths={[480, 800, 1200]} sizes="(min-width: 860px) 460px, 100vw" />
       </div>
-      <figcaption>{pick(c.photoNote, lang)}</figcaption>
+      <figcaption class="hand layer" style="--d:-0.7">{pick(c.photoNote, lang)}</figcaption>
     </figure>
   </div>
   <script type="application/json" data-ask-data set:html={JSON.stringify(data)} />
@@ -115,16 +124,21 @@ const stackOld = [
     position: relative;
     overflow: hidden;
     border-bottom: 1px solid rgb(var(--border));
-    background: rgb(var(--bg-elev) / 0.55);
+    background:
+      radial-gradient(60% 70% at 72% 45%, rgb(var(--accent-1) / 0.14), transparent 70%),
+      linear-gradient(rgb(var(--grid-line) / var(--grid-alpha, 0.06)) 1px, transparent 1px) 0 0 / 48px 48px,
+      linear-gradient(90deg, rgb(var(--grid-line) / var(--grid-alpha, 0.06)) 1px, transparent 1px) 0 0 / 48px 48px;
   }
+  /* Fills the first screen; the bottom padding keeps the canvas bars clear
+     of the content, so they sit along the bottom edge of the viewport. */
   .hero-in {
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 330px;
     gap: 56px;
     align-items: center;
-    min-height: min(720px, calc(100svh - 58px));
-    padding-block: 56px;
+    min-height: max(560px, calc(100svh - 58px));
+    padding-block: 40px 140px;
   }
   .main {
     position: relative;
@@ -188,7 +202,7 @@ const stackOld = [
   .now {
     display: grid;
     margin-bottom: 18px;
-    border-radius: 8px;
+    border-radius: 14px;
     border: 1px solid rgb(var(--border));
     background: rgb(var(--bg-elev) / 0.85);
     backdrop-filter: blur(6px);
@@ -212,7 +226,7 @@ const stackOld = [
     flex: none;
     width: 44px;
     height: 44px;
-    border-radius: 6px;
+    border-radius: 12px;
     object-fit: cover;
   }
   .now .lock {
@@ -241,15 +255,26 @@ const stackOld = [
   }
   .stack {
     display: grid;
-    gap: 13px;
+    gap: 10px;
   }
   .stack li {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     font-size: 0.92rem;
     color: rgb(var(--text-100));
   }
+  .ic {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid rgb(var(--border));
+    background: rgb(var(--bg-elev) / 0.85);
+    color: rgb(var(--text-100));
+  }
+
   .stacks {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -278,8 +303,12 @@ const stackOld = [
     align-items: center;
     padding-top: clamp(56px, 7vw, 88px);
   }
+  /* The portrait melts into the page: its edges fade out, a glow and two
+     dot grids sit behind it, and each layer drifts with the pointer at its
+     own depth (--d), driven by --px/--py from the script below. */
   .photo {
     position: relative;
+    aspect-ratio: 2 / 3;
     --px: 0;
     --py: 0;
   }
@@ -288,14 +317,37 @@ const stackOld = [
     transform: translate3d(calc(var(--px) * var(--d) * 14px), calc(var(--py) * var(--d) * 10px), 0);
     will-change: transform;
   }
-  .frame {
-    position: relative;
-    aspect-ratio: 4 / 5;
-    overflow: hidden;
-    border-radius: 8px;
-    border: 1px solid rgb(var(--border));
-    background: rgb(var(--bg-elev-2));
+  .glow {
+    inset: 6% 4% 30%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(var(--accent-2) / 0.35), rgb(var(--accent-1) / 0.16) 45%, transparent 70%);
+    filter: blur(8px);
   }
+  .dots {
+    width: 92px;
+    height: 92px;
+    background: radial-gradient(rgb(var(--accent-1) / 0.55) 1.4px, transparent 1.6px) 0 0 / 14px 14px;
+  }
+  .dots-a {
+    top: 4%;
+    right: -2%;
+  }
+  .dots-b {
+    bottom: 22%;
+    left: -4%;
+  }
+  /* Two photo layers, the room behind and me in front, moving in opposite
+     directions. The frame holds the edge fade still while they drift inside
+     it; both are oversized a little so the drift never shows an edge. */
+  .frame {
+    position: absolute;
+    inset: 0;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent), linear-gradient(to bottom, transparent, #000 10%, #000 74%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent), linear-gradient(to bottom, transparent, #000 10%, #000 74%, transparent);
+    mask-composite: intersect;
+  }
+  .frame :global(.scene),
   .frame :global(.me) {
     position: absolute;
     transform: translate3d(calc(var(--px) * var(--d) * 14px), calc(var(--py) * var(--d) * 10px), 0);
@@ -307,18 +359,35 @@ const stackOld = [
     object-fit: cover;
   }
   .photo figcaption {
-    margin-top: 12px;
-    font-size: 0.92rem;
-    color: rgb(var(--text-300));
+    right: 6%;
+    bottom: 14%;
+    max-width: 13ch;
+    text-align: right;
+    color: #fff;
+    text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
+  }
+  /* On the pale theme the dark scene would leave a grey halo; give it a card. */
+  :global(html[data-theme='light']) .frame {
+    -webkit-mask-image: none;
+    mask-image: none;
+    overflow: hidden;
+    border-radius: 20px;
+    bottom: 12%;
+  }
+  :global(html[data-theme='light']) .photo figcaption {
+    bottom: 18%;
   }
 
   /* Ask box */
   .ask {
-    border: 1px solid rgb(var(--border));
-    border-radius: 8px;
+    border: 1px solid transparent;
+    border-radius: 16px;
     overflow: hidden;
     display: grid;
-    background: rgb(var(--bg-elev));
+    box-shadow: var(--glow);
+    background:
+      linear-gradient(rgb(var(--bg-elev)), rgb(var(--bg-elev))) padding-box,
+      linear-gradient(135deg, rgb(var(--accent-1)), rgb(var(--border)) 38%, rgb(var(--border)) 62%, rgb(var(--accent-2))) border-box;
   }
   .ask-head {
     display: flex;
@@ -340,24 +409,44 @@ const stackOld = [
     padding: 20px 20px 8px;
     display: grid;
     gap: 16px;
-    min-height: 300px;
+    min-height: 360px;
     align-content: start;
   }
   .q {
-    font: 500 1.2rem/1.3 Sora, ui-sans-serif, sans-serif;
-    letter-spacing: -0.02em;
+    justify-self: end;
+    max-width: 85%;
+    padding: 8px 13px;
+    border-radius: 10px 10px 2px 10px;
+    font-size: 0.94rem;
     color: rgb(var(--text-100));
+    background: rgb(var(--accent-1) / 0.14);
+    border: 1px solid rgb(var(--border));
   }
   .a {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 26px minmax(0, 1fr);
     gap: 12px;
+  }
+  .glyph {
+    width: 26px;
+    height: 26px;
   }
   .text {
     font-size: 1.04rem;
     line-height: 1.62;
     color: rgb(var(--text-100));
     min-width: 0;
+  }
+  .text :global(.caret) {
+    display: inline-block;
+    width: 0.5em;
+    height: 1.05em;
+    margin-left: 2px;
+    vertical-align: -0.15em;
+    border-radius: 1px;
+    background: rgb(var(--accent-2));
+    box-shadow: 0 0 10px rgb(var(--accent-2));
+    animation: blink 1s steps(2) infinite;
   }
   .text :global(.stats) {
     display: flex;
@@ -366,7 +455,7 @@ const stackOld = [
     margin-top: 10px;
   }
   .text :global(.stats span) {
-    font: 500 0.74rem Geist, ui-sans-serif, sans-serif;
+    font: 500 0.74rem 'JetBrains Mono', ui-monospace, monospace;
     padding: 4px 8px;
     border-radius: 7px;
     background: rgb(var(--accent-2) / 0.12);
@@ -374,24 +463,30 @@ const stackOld = [
   }
   .text :global(a) {
     color: rgb(var(--accent-2));
-    font-family: Geist, ui-sans-serif, sans-serif;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: 0.92em;
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
   }
   .sources {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    padding-left: 0;
+    padding-left: 38px;
     min-height: 28px;
   }
   .sources :global(.src) {
     display: inline-flex;
     align-items: center;
-    margin-right: 10px;
-    font-size: 0.86rem;
-    text-decoration: underline;
-    text-decoration-color: rgb(var(--text-300) / 0.5);
-    text-underline-offset: 4px;
+    gap: 6px;
+    font-size: 0.76rem;
+    padding: 4px 10px 4px 6px;
+    border-radius: 999px;
+    background: rgb(var(--bg-base));
+    border: 1px solid rgb(var(--border));
     color: rgb(var(--text-200));
     opacity: 0;
     transform: translateY(4px);
@@ -405,34 +500,50 @@ const stackOld = [
     color: rgb(var(--text-100));
     border-color: rgb(var(--accent-1));
   }
+  .sources :global(.src b) {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: rgb(var(--accent-1) / 0.14);
+    color: rgb(var(--accent-1));
+    font: 600 0.62rem 'JetBrains Mono', ui-monospace, monospace;
+  }
   .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 22px;
-    margin-bottom: 20px;
+    gap: 8px;
+    margin-bottom: 14px;
   }
   .chip {
     min-height: 36px;
-    padding: 6px 0;
-    border-bottom: 2px solid transparent;
-    color: rgb(var(--text-300));
-    font-size: 0.95rem;
-    text-align: left;
-    transition: color 0.2s;
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: 1px solid rgb(var(--border));
+    background: rgb(var(--bg-elev));
+    color: rgb(var(--text-200));
+    font-size: 0.86rem;
+    transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.1s ease-out;
   }
   .chip:hover {
     color: rgb(var(--text-100));
+    border-color: rgb(var(--accent-1));
+  }
+  .chip:active {
+    transform: scale(0.96);
   }
   .chip[aria-pressed='true'] {
-    color: rgb(var(--text-100));
+    color: rgb(var(--accent-1));
     border-color: rgb(var(--accent-1));
+    background: rgb(var(--accent-1) / 0.12);
   }
 
   @media (max-width: 960px) {
     .hero-in {
       grid-template-columns: minmax(0, 1fr);
       gap: 36px;
-      padding-block: 40px 56px;
+      padding-block: 40px 120px;
     }
   }
   @media (max-width: 860px) {
@@ -467,6 +578,9 @@ const stackOld = [
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    .text :global(.caret) {
+      animation: none;
+    }
     .sources :global(.src) {
       transition: none;
     }
@@ -488,13 +602,34 @@ const stackOld = [
     if (!root || !dataEl || root.dataset.ready) return;
     root.dataset.ready = '1';
     const data: Data = JSON.parse(dataEl.textContent || '{}');
+    const convo = root.querySelector<HTMLElement>('[data-convo]')!;
     const qEl = root.querySelector<HTMLElement>('[data-q]')!;
     const aEl = root.querySelector<HTMLElement>('[data-a]')!;
     const srcEl = root.querySelector<HTMLElement>('[data-sources]')!;
     const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-chips] .chip')];
+    let streamId = 0;
 
-    const sourcesHTML = (x: QAItem) => x.src.map((s) => `<a class="src" href="#${s.id}">${esc(s.label)}</a>`).join('');
+    const sourcesHTML = (x: QAItem) => x.src.map((s, i) => `<a class="src" href="#${s.id}"><b>${i + 1}</b>${esc(s.label)}</a>`).join('');
     const statsHTML = (x: QAItem) => (x.stats ? `<span class="stats">${x.stats.map((s) => `<span>${esc(s)}</span>`).join('')}</span>` : '');
+    const pulse = () => document.dispatchEvent(new CustomEvent('hero:pulse', { detail: root.getBoundingClientRect() }));
+
+    function stream(text: string, done: () => void) {
+      const id = ++streamId;
+      const words = text.split(' ');
+      let n = 0;
+      srcEl.innerHTML = '';
+      convo.setAttribute('aria-busy', 'true');
+      aEl.innerHTML = '<span class="caret"></span>';
+      const tick = () => {
+        if (id !== streamId) return;
+        n = Math.min(words.length, n + 1 + (Math.random() < 0.35 ? 1 : 0));
+        aEl.innerHTML = esc(words.slice(0, n).join(' ')) + (n < words.length ? '<span class="caret"></span>' : '');
+        pulse();
+        if (n < words.length) setTimeout(tick, 34 + Math.random() * 46);
+        else { convo.setAttribute('aria-busy', 'false'); done(); }
+      };
+      setTimeout(tick, 320);
+    }
 
     function ask(i: number) {
       chips.forEach((c) => c.setAttribute('aria-pressed', String(+c.dataset.qa! === i)));
@@ -505,7 +640,8 @@ const stackOld = [
         srcEl.innerHTML = sourcesHTML(x);
         srcEl.querySelectorAll('.src').forEach((s, k) => setTimeout(() => s.classList.add('in'), reduce.matches ? 0 : 90 * k));
       };
-      finish();
+      if (reduce.matches) return finish();
+      stream(x.a, finish);
     }
 
     chips.forEach((c) => c.addEventListener('click', () => ask(+c.dataset.qa!)));

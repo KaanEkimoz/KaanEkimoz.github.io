@@ -1,8 +1,8 @@
 ---
 import { NAV } from '@lib/constants';
-import Mark from '@components/Mark.astro';
 import ThemeToggle from '@components/ThemeToggle.astro';
 import LanguageToggle from '@components/LanguageToggle.astro';
+import Mark from '@components/Mark.astro';
 import { DEFAULT_LOCALE, localizedPath, t, type Lang } from '@lib/i18n';
 
 interface Props {
@@ -20,7 +20,8 @@ const homeHref = localizedPath('/', lang);
 <header class="site-header" data-site-header>
   <div class="inner">
     <a href={homeHref} class="word" aria-label={`kaanusta.dev — ${t('nav.home', lang)}`}>
-      <Mark />
+      <Mark size={24} />
+      <span><span class="name">kaanusta</span><span class="dom">.dev</span></span>
     </a>
 
     <div class="right">
@@ -97,6 +98,16 @@ const homeHref = localizedPath('/', lang);
   }
   .word {
     display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font: 500 0.9rem/1 'JetBrains Mono', ui-monospace, monospace;
+    letter-spacing: 0.02em;
+  }
+  .word .name {
+    color: rgb(var(--text-100));
+  }
+  .word .dom {
+    color: rgb(var(--accent-1));
   }
   .right {
     display: flex;
@@ -120,15 +131,22 @@ const homeHref = localizedPath('/', lang);
     background: rgb(var(--bg-elev-2));
   }
   .cta {
-    padding: 7px 12px;
-    margin-left: 4px;
-    font-size: 0.92rem;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.86rem;
     font-weight: 500;
-    color: rgb(var(--text-100));
+    color: #fff;
+    background: rgb(var(--accent-strong));
+    transition: transform 0.1s ease-out, filter 0.2s;
   }
   .cta:hover {
-    text-decoration: underline;
-    text-underline-offset: 5px;
+    filter: brightness(1.1);
+  }
+  .cta:active {
+    transform: scale(0.96);
   }
   .menu-btn,
   .menu {
@@ -142,6 +160,10 @@ const homeHref = localizedPath('/', lang);
     .nav,
     .cta {
       display: none;
+    }
+    .word {
+      font-size: 0.84rem;
+      gap: 7px;
     }
     .menu-btn {
       display: grid;
@@ -224,6 +246,17 @@ const homeHref = localizedPath('/', lang);
   }
   @media (prefers-reduced-motion: reduce) {
     .menu:not([hidden]) { animation: none; }
+  }
+  /* Very narrow phones: keep only the mark so the toggles and the menu fit. */
+  @media (max-width: 359px) {
+    .word > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
   }
   @media (prefers-reduced-transparency: reduce) {
     .site-header {
