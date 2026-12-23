@@ -14,7 +14,7 @@ const person = {
   '@id': PERSON_ID,
   name: 'Kaan Usta',
   alternateName: 'Yusuf Kaan Usta',
-  jobTitle: 'Full-Stack Developer',
+  jobTitle: 'Developer',
   url: SITE.url,
   sameAs: [SOCIAL.linkedin, SOCIAL.github, SOCIAL.youtube, SOCIAL.itchio],
 };

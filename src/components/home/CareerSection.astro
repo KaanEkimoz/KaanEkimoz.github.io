@@ -7,9 +7,11 @@
  * below follows the selection. Everything is rendered at build time; JS
  * only scales the hexes and swaps which step is open.
  */
+import { Image } from 'astro:assets';
 import { CAREER, copy, pick } from '@lib/home';
+import { getProjects, slugOf } from '@lib/content';
 import { TOOLS, iconSvg } from '@lib/tools';
-import type { Lang } from '@lib/i18n';
+import { localizedPath, type Lang } from '@lib/i18n';
 
 interface Props {
   lang: Lang;
@@ -18,6 +20,7 @@ const { lang } = Astro.props;
 const c = copy.career;
 const steps = [...CAREER].sort((a, b) => a.s - b.s);
 const last = steps.length - 1;
+const bySlug = new Map((await getProjects(lang)).map((p) => [slugOf(p.id), p]));
 
 // Pointy-top hexagon in a 78×88 box, and four tools on an arc above it.
 const HEX = 'M39 3 L74 23 L74 65 L39 85 L4 65 L4 23 Z';
@@ -79,6 +82,21 @@ const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; retur
               <span><i style={`--tb:${TOOLS[t].tile}`}><Fragment set:html={iconSvg(t)} /></i>{pick(TOOLS[t].name, lang)}</span>
             ))}
           </div>
+          {n.projects && (
+            <div class="works">
+              <h4>{pick(c.projects, lang)}</h4>
+              <ul>
+                {n.projects.map((slug) => bySlug.get(slug)).filter((p) => p?.data.coverImage).map((p) => (
+                  <li>
+                    <a href={localizedPath(`/projects/${slugOf(p!.id)}`, lang)} data-project-modal>
+                      <Image src={p!.data.coverSquare ?? p!.data.coverImage!} alt="" width={96} height={96} />
+                      <span><b>{p!.data.title}</b><small>{p!.data.platform} · {p!.data.year}</small></span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div class="nav">
             <button type="button" data-step="-1" disabled={i === 0} aria-label={pick(c.prev, lang)}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"></path></svg>
@@ -97,23 +115,23 @@ const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; retur
 <style>
   /* One colour per step, in both themes. */
   .journey {
-    --s0: #9d8cff;
-    --s1: #ff8a4c;
-    --s2: #ff5fa2;
-    --s3: #c06bff;
-    --s4: #4f8bff;
-    --s5: #2fd39a;
-    --s6: #2fd3ee;
+    --s0: rgb(var(--accent-1));
+    --s1: rgb(var(--accent-1));
+    --s2: rgb(var(--accent-1));
+    --s3: rgb(var(--accent-1));
+    --s4: rgb(var(--accent-1));
+    --s5: rgb(var(--accent-1));
+    --s6: rgb(var(--accent-1));
     padding: clamp(16px, 3vw, 32px);
   }
   :global(html[data-theme='light']) .journey {
-    --s0: #6a55f0;
-    --s1: #e2632a;
-    --s2: #e0397f;
-    --s3: #9a3fe0;
-    --s4: #2f66f0;
-    --s5: #12a676;
-    --s6: #0e9fbf;
+    --s0: rgb(var(--accent-1));
+    --s1: rgb(var(--accent-1));
+    --s2: rgb(var(--accent-1));
+    --s3: rgb(var(--accent-1));
+    --s4: rgb(var(--accent-1));
+    --s5: rgb(var(--accent-1));
+    --s6: rgb(var(--accent-1));
   }
   .map {
     overflow-x: auto;
@@ -194,17 +212,17 @@ const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; retur
     transition: stroke-opacity 0.35s;
   }
   .hex text {
-    font: 600 22px 'JetBrains Mono', ui-monospace, monospace;
+    font: 600 22px Geist, ui-sans-serif, sans-serif;
     fill: rgb(var(--text-300));
     text-anchor: middle;
     dominant-baseline: central;
     transition: fill 0.35s;
   }
   .hex .g0 {
-    stop-color: color-mix(in oklab, var(--c) 62%, #fff);
+    stop-color: rgb(var(--accent-strong));
   }
   .hex .g1 {
-    stop-color: var(--c);
+    stop-color: rgb(var(--accent-strong));
   }
   .journey.on .step .shape,
   .journey:not(.js) .step .shape {
@@ -231,7 +249,7 @@ const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; retur
     fill: #fff;
   }
   .step.sel .hexwrap {
-    filter: drop-shadow(0 12px 22px color-mix(in oklab, var(--c) 45%, transparent));
+    filter: none;
   }
   .step:focus-visible .shape {
     stroke: rgb(var(--accent-2));
@@ -242,11 +260,10 @@ const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; retur
     left: 50%;
     top: -22px;
     transform: translateX(-50%);
-    font: 600 0.68rem 'JetBrains Mono', ui-monospace, monospace;
+    font: 600 0.68rem Geist, ui-sans-serif, sans-serif;
     letter-spacing: 0.1em;
     color: var(--s6);
     white-space: nowrap;
-    animation: bob 1.6s ease-in-out infinite;
   }
   @keyframes bob {
     50% {
@@ -264,7 +281,7 @@ const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; retur
     width: var(--slot);
   }
   .lab small {
-    font: 600 0.7rem 'JetBrains Mono', ui-monospace, monospace;
+    font: 600 0.7rem Geist, ui-sans-serif, sans-serif;
     letter-spacing: 0.05em;
     color: var(--c);
   }
@@ -318,12 +335,12 @@ const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; retur
     stroke-linejoin: round;
   }
   .journey :global(.bdg) {
-    font: 800 15px/1 'JetBrains Mono', ui-monospace, monospace;
+    font: 800 15px/1 Geist, ui-sans-serif, sans-serif;
     color: #fff;
     letter-spacing: -0.04em;
   }
   .journey :global(.badge) {
-    font: 700 11px 'JetBrains Mono', ui-monospace, monospace;
+    font: 700 11px Geist, ui-sans-serif, sans-serif;
     fill: #fff;
     text-anchor: middle;
     dominant-baseline: central;
@@ -334,7 +351,7 @@ const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; retur
     margin-bottom: 6px;
     left: 50%;
     transform: translateX(-50%);
-    font: 500 0.66rem 'JetBrains Mono', ui-monospace, monospace;
+    font: 500 0.66rem Geist, ui-sans-serif, sans-serif;
     font-style: normal;
     color: rgb(var(--bg-base));
     white-space: nowrap;
@@ -393,7 +410,7 @@ const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; retur
     letter-spacing: -0.03em;
   }
   .detail .meta {
-    font: 500 0.82rem 'JetBrains Mono', ui-monospace, monospace;
+    font: 500 0.82rem Geist, ui-sans-serif, sans-serif;
     color: rgb(var(--text-300));
   }
   .detail p {
@@ -413,7 +430,7 @@ const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; retur
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    font: 500 0.76rem 'JetBrains Mono', ui-monospace, monospace;
+    font: 500 0.76rem Geist, ui-sans-serif, sans-serif;
     color: rgb(var(--text-100));
     background: rgb(var(--bg-elev-2));
     border: 1px solid rgb(var(--border));
@@ -439,6 +456,48 @@ const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; retur
   .tools i :global(.glyph) {
     stroke-width: 2.4;
   }
+  .works {
+    margin-top: 16px;
+  }
+  .works h4 {
+    font: 500 0.88rem Geist, ui-sans-serif, sans-serif;
+    letter-spacing: 0;
+    color: rgb(var(--text-300));
+    margin-bottom: 10px;
+  }
+  .works ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 12px 20px;
+  }
+  .works a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .works :global(img) {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 6px;
+    object-fit: cover;
+  }
+  .works span {
+    display: grid;
+    min-width: 0;
+  }
+  .works b {
+    font-weight: 500;
+    color: rgb(var(--text-100));
+  }
+  .works a:hover b {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .works small {
+    font-size: 0.8rem;
+    color: rgb(var(--text-300));
+  }
   /* Prev / next: two blue arrows centred under the detail. */
   .nav {
     grid-column: 1 / -1;
@@ -451,12 +510,9 @@ const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; retur
   .nav button {
     width: 44px;
     height: 44px;
-    border-radius: 50%;
     display: grid;
     place-items: center;
-    border: 1px solid rgb(var(--accent-1) / 0.45);
-    background: linear-gradient(135deg, rgb(var(--accent-1) / 0.22), rgb(var(--accent-2) / 0.14));
-    color: rgb(var(--accent-1));
+    color: rgb(var(--text-200));
     cursor: pointer;
     transition: transform 0.15s, background 0.2s, color 0.2s, border-color 0.2s;
   }
@@ -470,9 +526,7 @@ const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; retur
     stroke-linejoin: round;
   }
   .nav button:hover:not(:disabled) {
-    background: linear-gradient(135deg, rgb(var(--accent-1)), rgb(var(--accent-2)));
-    border-color: transparent;
-    color: #fff;
+    color: rgb(var(--text-100));
   }
   .nav button:active:not(:disabled) {
     transform: scale(0.94);
@@ -484,7 +538,7 @@ const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; retur
   .nav .count {
     min-width: 3.5em;
     text-align: center;
-    font: 500 0.8rem 'JetBrains Mono', ui-monospace, monospace;
+    font: 500 0.8rem Geist, ui-sans-serif, sans-serif;
     color: rgb(var(--text-300));
     font-variant-numeric: tabular-nums;
   }

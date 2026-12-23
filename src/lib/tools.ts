@@ -34,6 +34,8 @@ export const TOOLS: Record<string, { name: { en: string; tr: string }; tile: str
   githubactions: { name: { en: 'GitHub Actions', tr: 'GitHub Actions' }, tile: 'linear-gradient(135deg,#4d9fff,#1a5fd1)', icon: { brand: 'siGithubactions' } },
   minio: { name: { en: 'MinIO', tr: 'MinIO' }, tile: 'linear-gradient(135deg,#e5566f,#a51c35)', icon: { brand: 'siMinio' } },
   iyzico: { name: { en: 'iyzico escrow', tr: 'iyzico Ödeme Güvencesi' }, tile: 'linear-gradient(135deg,#3fb8ff,#1567c7)', icon: { solid: 'M3 5h18a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 21 19H3a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 3 5zM1.5 8.5v3h21v-3zM4.5 14.5v1.6h5v-1.6z' } },
+  claude: { name: { en: 'Claude Code', tr: 'Claude Code' }, tile: 'linear-gradient(135deg,#e08a6b,#c15f3c)', icon: { brand: 'siClaude' } },
+  mcp: { name: { en: 'MCP', tr: 'MCP' }, tile: 'linear-gradient(135deg,#3b434c,#0d1117)', icon: { brand: 'siModelcontextprotocol' } },
   nextdotjs: { name: { en: 'Next.js', tr: 'Next.js' }, tile: 'linear-gradient(135deg,#3a3a3a,#000)', icon: { brand: 'siNextdotjs' } },
   nestjs: { name: { en: 'NestJS', tr: 'NestJS' }, tile: 'linear-gradient(135deg,#ff5d7a,#c8102e)', icon: { brand: 'siNestjs' } },
   postgresql: { name: { en: 'PostgreSQL', tr: 'PostgreSQL' }, tile: 'linear-gradient(135deg,#6a9ef0,#336791)', icon: { brand: 'siPostgresql' } },

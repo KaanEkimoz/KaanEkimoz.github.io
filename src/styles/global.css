@@ -9,7 +9,6 @@
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/500.css';
 @import '@fontsource/jetbrains-mono/600.css';
-@import '@fontsource/caveat/500.css';
 @import '@fontsource/inter/400.css';
 @import '@fontsource/inter/500.css';
 @import '@fontsource/inter/600.css';
@@ -32,8 +31,8 @@
 
   /* Accents: blue (brand), cyan (data), indigo (third series) */
   --accent-1: 61 123 255;
-  --accent-2: 34 211 238;
-  --accent-3: 129 140 248;
+  --accent-2: 125 164 255;
+  --accent-3: 125 164 255;
   /* Blue that keeps white text above 4.5:1 (buttons, active pills) */
   --accent-strong: 47 107 240;
 
@@ -62,8 +61,8 @@ html[data-theme='light'] {
   --bg-elev-2: 222 231 251;
 
   --accent-1: 36 89 232;
-  --accent-2: 14 116 144;
-  --accent-3: 79 70 229;
+  --accent-2: 36 89 232;
+  --accent-3: 36 89 232;
   --accent-strong: 36 89 232;
 
   --text-100: 10 19 48;
@@ -172,8 +171,7 @@ html[data-theme='light'] {
   .panel {
     background: rgb(var(--bg-elev));
     border: 1px solid rgb(var(--border));
-    border-radius: 16px;
-    box-shadow: var(--shadow);
+    border-radius: 10px;
   }
   .btn {
     display: inline-flex;
@@ -182,18 +180,15 @@ html[data-theme='light'] {
     gap: 8px;
     height: 44px;
     padding: 0 18px;
-    border-radius: 8px;
+    border-radius: 5px;
     font-weight: 500;
     font-size: 0.92rem;
-    color: #fff;
-    background: rgb(var(--accent-strong));
+    color: rgb(var(--bg-base));
+    background: rgb(var(--text-100));
     transition: transform 0.1s ease-out, filter 0.2s, box-shadow 0.2s;
   }
   .btn:hover {
-    filter: brightness(1.1);
-  }
-  .btn:active {
-    transform: scale(0.97);
+    background: rgb(var(--text-200));
   }
   .btn-ghost {
     color: rgb(var(--text-100));
@@ -201,7 +196,7 @@ html[data-theme='light'] {
     box-shadow: inset 0 0 0 1px rgb(var(--border));
   }
   .btn-ghost:hover {
-    filter: none;
+    background: transparent;
     box-shadow: inset 0 0 0 1px rgb(var(--accent-1));
   }
   .link {
@@ -211,13 +206,6 @@ html[data-theme='light'] {
   .link:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
-  }
-  /* Handwritten margin notes (Caveat), the human touch on the home page. */
-  .hand {
-    font: 500 clamp(1.25rem, 1.8vw, 1.6rem)/1.15 Caveat, 'Comic Sans MS', cursive;
-    color: rgb(var(--text-200));
-    transform: rotate(-4deg);
-    pointer-events: none;
   }
   .mono-chip {
     font: 0.74rem 'JetBrains Mono', ui-monospace, monospace;
@@ -347,16 +335,18 @@ html[data-theme='light'] {
    The dark theme is untouched. */
 html[data-theme='light'] body {
   background:
-    radial-gradient(1100px 520px at 88% -6%, rgb(61 123 255 / 0.12), transparent 62%),
-    radial-gradient(900px 600px at -12% 38%, rgb(34 211 238 / 0.07), transparent 60%),
     rgb(var(--bg-base));
 }
 html[data-theme='light'] :is(#method, #skills, #writing) {
   padding-bottom: clamp(72px, 8vw, 104px);
-  background: linear-gradient(180deg, rgb(61 123 255 / 0.075), rgb(61 123 255 / 0.03) 70%, rgb(61 123 255 / 0.06));
+  background: rgb(var(--accent-1) / 0.05);
   border-block: 1px solid rgb(36 89 232 / 0.1);
 }
-html[data-theme='light'] :is(.panel, .lite-yt) {
+/* Room between a section and the tinted one below it. */
+html[data-theme='light'] :is(#about, #career, #github) {
+  padding-bottom: clamp(56px, 6vw, 80px);
+}
+html[data-theme='light'] .lite-yt {
   box-shadow: var(--shadow);
 }
 html[data-theme='light'] .site-footer {

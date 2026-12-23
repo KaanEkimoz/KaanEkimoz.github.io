@@ -9,9 +9,9 @@
 
 export const SITE = {
   name: 'kaanusta.dev',
-  title: 'Kaan Usta — Full-Stack Developer',
+  title: 'Kaan Usta — Developer',
   description:
-    'Full-stack developer in Istanbul. I build and ship complete products: backend, web, mobile and the pipeline that deploys them.',
+    'Developer in Istanbul. I build web, mobile and game projects together with AI agents, from the first idea to release.',
   url: 'https://kaanusta.dev',
   author: 'Kaan Usta',
   locale: 'en-US',

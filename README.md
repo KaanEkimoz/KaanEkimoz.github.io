@@ -1,6 +1,6 @@
 # kaanusta.dev
 
-Personal site and blog for **Kaan Usta** — full-stack developer (NestJS, Next.js, React Native), building Patimania end to end; Unity / C# games before that.
+Personal site and blog for **Kaan Usta** — developer in Istanbul, building web, mobile and game projects with AI agents.
 
 **Live:** [kaanusta.dev](https://kaanusta.dev)
 
@@ -8,8 +8,8 @@ Personal site and blog for **Kaan Usta** — full-stack developer (NestJS, Next.
 
 ## Highlights
 
-- 📈 Hero with a live data canvas (streaming bars, node network) and a pre-written Q&A box
-- 🧭 Scroll-driven sections: Patimania dataset card, career pipeline graph, skills map, evals
+- 📈 Plain hero and a pre-written Q&A box
+- 🧭 AI studio map, career steps with their projects, new and old tech stack
 - 🎮 Seven projects (Patimania + six games) with cover + gallery + lazy-embedded YouTube trailers
 - 🪟 Project modal that fetches and injects detail pages over the current page, with full deep-link + View Transitions support
 - 🌙 Dark-first navy design with blue / cyan accents, light theme included, reduced-motion aware
@@ -46,7 +46,7 @@ src/
     projects/     # per-project cover + gallery images
     portrait-*    # hero photo layers (bg + cut-out) and a square crop
   components/     # Header, Footer, ProjectCard, ProjectModal, ...
-    home/         # home page sections (hero canvas, Q&A, AI studio, career, skills, ...)
+    home/         # home page sections (hero, Q&A, AI studio, career, skills, ...)
   layouts/        # BaseLayout (head, nav, footer)
   views/          # page bodies shared by the EN and TR routes (take a `lang` prop)
   pages/          # EN routes — thin wrappers around views/ (+ chat, Brick Crack privacy/terms pages)
