@@ -5,7 +5,7 @@ import Mark from '@components/Mark.astro';
 import BrandIcon from '@components/BrandIcon.astro';
 import portraitBg from '@/assets/portrait-bg.jpg';
 import portraitMe from '@/assets/portrait-me.webp';
-import mcCover from '@/assets/projects/mini-crowns/cover-square.webp';
+import mcIcon from '@/assets/projects/mini-crowns/icon.png';
 import { copy, pick, QA } from '@lib/home';
 import { localizedPath, type Lang } from '@lib/i18n';
 
@@ -61,7 +61,7 @@ const stackOld = [
       <p class="label">{pick(c.now, lang)}</p>
       <div class="now">
         <a class="now-row" href={localizedPath('/projects/mini-crowns', lang)} data-project-modal>
-          <Image src={mcCover} alt="" width={88} height={88} />
+          <Image src={mcIcon} alt="" width={132} height={132} />
           <span><b>Mini Crowns</b><span class="tags">{c.nowTags[lang].map((x) => <small>{x}</small>)}</span><em>{pick(c.nowLink, lang)} →</em></span>
         </a>
         <div class="now-row private">
@@ -228,7 +228,7 @@ const stackOld = [
     flex: none;
     width: 44px;
     height: 44px;
-    border-radius: 12px;
+    border-radius: 22%;
     object-fit: cover;
   }
   .now .lock {
