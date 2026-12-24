@@ -9,7 +9,8 @@
  */
 import { Image } from 'astro:assets';
 import { CAREER, copy, pick } from '@lib/home';
-import { getProjects, slugOf } from '@lib/content';
+import { getProjects, slugOf, type Project } from '@lib/content';
+import patimaniaIcon from '@/assets/icons/patimania.png';
 import { TOOLS, iconSvg } from '@lib/tools';
 import { localizedPath, type Lang } from '@lib/i18n';
 
@@ -26,6 +27,11 @@ const bySlug = new Map((await getProjects(lang)).map((p) => [slugOf(p.id), p]));
 const HEX = 'M39 3 L74 23 L74 65 L39 85 L4 65 L4 23 Z';
 const HEX_IN = 'M39 10 L68 26.5 L68 61.5 L39 78 L10 61.5 L10 26.5 Z';
 const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; return [Math.sin(r) * 84, -Math.cos(r) * 84 - 14]; });
+
+// At 48px a cover is unreadable, so the app icon comes first. Patimania's icon
+// lives here and not in its frontmatter: it has no /download tile, and touching
+// its files would move it to the top of /projects.
+const thumbOf = (p: Project) => p.data.icon ?? (slugOf(p.id) === 'patimania' ? patimaniaIcon : (p.data.coverSquare ?? p.data.coverImage!));
 ---
 
 <section class="sec" id="career">
@@ -89,7 +95,7 @@ const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; retur
                 {n.projects.map((slug) => bySlug.get(slug)).filter((p) => p?.data.coverImage).map((p) => (
                   <li>
                     <a href={localizedPath(`/projects/${slugOf(p!.id)}`, lang)} data-project-modal>
-                      <Image src={p!.data.coverSquare ?? p!.data.coverImage!} alt="" width={96} height={96} />
+                      <Image src={thumbOf(p!)} alt="" width={144} height={144} />
                       <span><b>{p!.data.title}</b><small>{p!.data.platform} · {p!.data.year}</small></span>
                     </a>
                   </li>
@@ -499,8 +505,9 @@ const FAN = [-66, -22, 22, 66].map((d) => { const r = (d * Math.PI) / 180; retur
     flex: none;
     width: 48px;
     height: 48px;
-    border-radius: 6px;
+    border-radius: 22%;
     object-fit: cover;
+    box-shadow: 0 0 0 1px rgb(var(--border));
   }
   .works span {
     display: grid;
