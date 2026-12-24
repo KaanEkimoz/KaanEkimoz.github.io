@@ -64,6 +64,7 @@ public/
   chat/           # /chat PWA manifest, icons, service worker
   scripts/        # is:inline JS (project modal)
   drawrush-privacy/
+  vowline/privacy/
   drawrush-terms/
   brickgame-privacy/  # redirect → /brickcrack-privacy/
   brickgame-terms/    # redirect → /brickcrack-terms/
