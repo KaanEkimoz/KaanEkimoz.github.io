@@ -49,7 +49,7 @@ const stackOld = [
   <HeroField />
   <div class="wrap hero-in">
     <div class="main">
-      <p class="hi"><Mark size={22} /><span>{pick(c.hi, lang)}</span> <span aria-hidden="true">👋</span></p>
+      <p class="hi"><span>{pick(c.hi, lang)}</span> <span aria-hidden="true">👋</span></p>
       <h1>{pick(c.title, lang)}</h1>
       <p class="lede">{pick(c.lede, lang)}</p>
       <dl class="stats">
@@ -134,8 +134,8 @@ const stackOld = [
   .hero-in {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 520px) minmax(0, 400px);
-    gap: clamp(40px, 7vw, 92px);
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 56px;
     align-items: center;
     min-height: max(560px, calc(100svh - 58px));
     padding-block: 40px 140px;
@@ -190,6 +190,8 @@ const stackOld = [
   }
 
   .side {
+    position: relative;
+    left: -6px;
     display: grid;
     gap: 12px;
     align-content: center;
@@ -554,6 +556,9 @@ const stackOld = [
       grid-template-columns: minmax(0, 1fr);
       gap: 36px;
       padding-block: 40px 120px;
+    }
+    .side {
+      left: 0;
     }
   }
   @media (max-width: 860px) {

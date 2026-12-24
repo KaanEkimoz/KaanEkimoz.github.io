@@ -2,7 +2,6 @@
 import { NAV } from '@lib/constants';
 import ThemeToggle from '@components/ThemeToggle.astro';
 import LanguageToggle from '@components/LanguageToggle.astro';
-import Mark from '@components/Mark.astro';
 import { DEFAULT_LOCALE, localizedPath, t, type Lang } from '@lib/i18n';
 
 interface Props {
@@ -20,7 +19,6 @@ const homeHref = localizedPath('/', lang);
 <header class="site-header" data-site-header>
   <div class="inner">
     <a href={homeHref} class="word" aria-label={`kaanusta.dev — ${t('nav.home', lang)}`}>
-      <Mark size={24} />
       <span><span class="name">kaanusta</span><span class="dom">.dev</span></span>
     </a>
 
@@ -247,15 +245,10 @@ const homeHref = localizedPath('/', lang);
   @media (prefers-reduced-motion: reduce) {
     .menu:not([hidden]) { animation: none; }
   }
-  /* Very narrow phones: keep only the mark so the toggles and the menu fit. */
+  /* Very narrow phones: a smaller name so the toggles and the menu fit. */
   @media (max-width: 359px) {
-    .word > span {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      white-space: nowrap;
+    .word {
+      font-size: 0.76rem;
     }
   }
   @media (prefers-reduced-transparency: reduce) {
