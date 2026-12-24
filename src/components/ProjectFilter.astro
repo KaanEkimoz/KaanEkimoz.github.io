@@ -162,6 +162,8 @@ const tags = [...new Set(items.flatMap((i) => i.tags))]
 </style>
 
 <script>
+  import { cardSizes } from '@lib/project-grid';
+
   const TO_URL: Record<string, string> = { product: 'products', game: 'games' };
   let cat = 'all';
   let tag = '';
@@ -196,6 +198,18 @@ const tags = [...new Set(items.flatMap((i) => i.tags))]
     document.querySelectorAll<HTMLElement>('[data-project-category]').forEach((card) => {
       const inCat = cat === 'all' || card.dataset.projectCategory === cat;
       card.hidden = !inCat || (!!tag && !tagsOf(card).includes(tag));
+    });
+    // Resize the cards that are left so the rows stay full.
+    const shown = [...document.querySelectorAll<HTMLElement>('[data-project-category]:not([hidden])')];
+    const grid = shown.map((el) => ({
+      product: el.dataset.projectCategory === 'product',
+      full: 'full' in el.dataset,
+      square: 'square' in el.dataset,
+    }));
+    const [size3, size2] = [cardSizes(grid, 3), cardSizes(grid, 2)];
+    shown.forEach((el, i) => {
+      el.dataset.size3 = size3[i];
+      el.dataset.size2 = size2[i];
     });
   }
 

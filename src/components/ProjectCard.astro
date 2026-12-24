@@ -1,4 +1,9 @@
 ---
+/**
+ * Project card with three layouts, picked by the width of its container (the
+ * grid cell): image on top when narrow, the square cover beside the text when
+ * two columns wide, the wide cover beside the text when it takes a whole row.
+ */
 import { Image } from 'astro:assets';
 import Tag from '@components/ui/Tag.astro';
 import { slugOf, type Project } from '@lib/content';
@@ -8,28 +13,28 @@ interface Props {
   project: Project;
   /** Locale of the surrounding page; localizes the card label + detail href. */
   lang?: Lang;
-  /** Wide layout (image left, text right on large screens) for products. */
-  wide?: boolean;
 }
 
-const { project, lang = DEFAULT_LOCALE, wide = false } = Astro.props;
-const { title, description, platform, genres, year, coverImage, coverPosition } = project.data;
+const { project, lang = DEFAULT_LOCALE } = Astro.props;
+const { title, description, platform, genres, year, coverImage, coverSquare, coverPosition } = project.data;
 const detailHref = localizedPath(`/projects/${slugOf(project.id)}`, lang);
 ---
 
-<a href={detailHref} data-project-modal class:list={['card', { wide }]}>
+<a href={detailHref} data-project-modal class="card">
   <div class="img">
     {
       coverImage && (
         <Image
           src={coverImage}
           alt=""
-          widths={wide ? [600, 900, 1400] : [400, 800]}
-          sizes={wide ? '(min-width: 1024px) 640px, 100vw' : '(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw'}
+          class:list={['cover', { 'has-square': coverSquare }]}
+          widths={[400, 800, 1400]}
+          sizes="(min-width: 1024px) 640px, (min-width: 640px) 50vw, 100vw"
           style={coverPosition ? `object-position:${coverPosition}` : undefined}
         />
       )
     }
+    {coverSquare && <Image src={coverSquare} alt="" class="square" widths={[450, 900]} sizes="450px" />}
   </div>
   <div class="body">
     <div class="top">
@@ -121,28 +126,67 @@ const detailHref = localizedPath(`/projects/${slugOf(project.id)}`, lang);
     font-size: 0.88rem;
     font-weight: 500;
   }
-  @media (min-width: 1024px) {
-    .wide {
+  .img :global(.square) {
+    display: none;
+  }
+  @container (min-width: 560px) {
+    .card {
       grid-template-rows: none;
-      grid-template-columns: 1.4fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
-    .wide .img {
+    /* At least square, taller when the row is. */
+    .img {
+      position: relative;
       aspect-ratio: auto;
-      min-height: 100%;
+      min-height: 50cqw;
       border-bottom: 0;
       border-right: 1px solid rgb(var(--border));
     }
-    .wide .body {
+    .img :global(img) {
+      position: absolute;
+      inset: 0;
+    }
+    .img :global(.square) {
+      display: block;
+    }
+    .img :global(.cover.has-square) {
+      display: none;
+    }
+    .body {
       align-content: center;
+      padding: 28px;
+    }
+    h2 {
+      font-size: 1.5rem;
+      letter-spacing: -0.03em;
+    }
+    p {
+      -webkit-line-clamp: 6;
+    }
+  }
+  @container (min-width: 900px) {
+    .card {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    }
+    .img {
+      aspect-ratio: 16 / 9;
+      min-height: 100%;
+    }
+    .img :global(.square) {
+      display: none;
+    }
+    .img :global(.cover.has-square) {
+      display: block;
+    }
+    .body {
       padding: 32px;
     }
-    .wide h2 {
+    h2 {
       font-size: 1.8rem;
       letter-spacing: -0.035em;
     }
-    .wide p {
+    p {
       font-size: 1rem;
-      -webkit-line-clamp: 5;
     }
   }
   @media (prefers-reduced-motion: reduce) {
