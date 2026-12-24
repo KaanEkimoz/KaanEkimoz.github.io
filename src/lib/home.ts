@@ -280,7 +280,7 @@ export const CAREER: { lane: 0 | 1 | 2; s: number; e: number; title: L10n; at: s
   { lane: 0, s: 2025.83, e: 2026.08, title: { en: 'Retail Technology Specialist', tr: 'Perakende Teknolojileri Uzmanı' }, at: 'Gurmenin Sepeti', when: { en: 'Nov 2025 — Jan 2026', tr: 'Kas 2025 — Oca 2026' },
     d: { en: "Took a grocery chain's POS, barcode and scale systems live across its stores, plus its online sales system.", tr: 'Market zincirinin kasa, barkod ve terazi sistemlerini mağazalarda canlıya aldım; online satış sistemini de yayına açtım.' }, tools: ['pos', 'barcode', 'scale', 'cart'] },
   { lane: 0, s: 2026.0, e: 2026.98, title: { en: 'Freelance Developer', tr: 'Freelance Developer' }, at: 'Freelance', when: { en: 'Jan 2026 — now', tr: 'Oca 2026 — devam' },
-    d: { en: 'Web, mobile, desktop and game projects, built together with AI agents.', tr: 'Yapay zekâ ajanlarıyla birlikte geliştirdiğim web, mobil, masaüstü ve oyun projeleri.' }, tools: ['claude', 'mcp', 'nextdotjs', 'unity'], more: ['typescript', 'nestjs', 'postgresql', 'expo', 'react', 'docker', 'githubactions'], projects: ['mini-crowns', 'patimania', 'battery-health', 'ai-usage-tracker'] },
+    d: { en: 'Web, mobile, desktop and game projects, built together with AI agents.', tr: 'Yapay zekâ ajanlarıyla birlikte geliştirdiğim web, mobil, masaüstü ve oyun projeleri.' }, tools: ['claude', 'mcp', 'nextdotjs', 'unity'], more: ['typescript', 'nestjs', 'postgresql', 'expo', 'react', 'docker', 'githubactions'], projects: ['mini-crowns', 'patimania', 'battery-health', 'ai-usage-tracker', 'storage-health'] },
 ];
 
 export const PATIMANIA_MODULES =
