@@ -4,6 +4,7 @@ import PageHeader from '@components/PageHeader.astro';
 import ProjectCard from '@components/ProjectCard.astro';
 import ProjectFilter from '@components/ProjectFilter.astro';
 import { getProjects, projectUpdatedAt } from '@lib/content';
+import { cardSizes } from '@lib/project-grid';
 import { t, type Lang } from '@lib/i18n';
 
 interface Props {
@@ -22,6 +23,11 @@ const counts = {
 // The tags a card shows (platform, then genres) drive the second filter row.
 const tagsOf = (p: (typeof projects)[number]) => [p.data.platform, ...p.data.genres];
 const items = projects.map((p) => ({ category: p.data.category, tags: tagsOf(p) }));
+// Sizes for the unfiltered list; ProjectFilter works them out again per filter.
+const isFull = (p: (typeof projects)[number]) => p.data.category === 'product' && p.data.featured;
+const gridItems = projects.map((p) => ({ product: p.data.category === 'product', full: isFull(p), square: !!p.data.coverSquare }));
+const size3 = cardSizes(gridItems, 3);
+const size2 = cardSizes(gridItems, 2);
 ---
 
 <BaseLayout lang={lang} title={t('meta.projectsTitle', lang)} description={t('meta.projectsDescription', lang)}>
@@ -32,14 +38,19 @@ const items = projects.map((p) => ({ category: p.data.category, tags: tagsOf(p) 
 
     <div class="grid">
       {
-        projects.map((project) => {
-          const wide = project.data.category === 'product';
-          return (
-            <div class:list={{ wide }} data-project-category={project.data.category} data-project-tags={JSON.stringify(tagsOf(project))}>
-              <ProjectCard project={project} lang={lang} wide={wide} />
-            </div>
-          );
-        })
+        projects.map((project, i) => (
+          <div
+            class="cell"
+            data-size3={size3[i]}
+            data-size2={size2[i]}
+            data-full={isFull(project) ? '' : undefined}
+            data-square={project.data.coverSquare ? '' : undefined}
+            data-project-category={project.data.category}
+            data-project-tags={JSON.stringify(tagsOf(project))}
+          >
+            <ProjectCard project={project} lang={lang} />
+          </div>
+        ))
       }
     </div>
   </div>
@@ -52,25 +63,32 @@ const items = projects.map((p) => ({ category: p.data.category, tags: tagsOf(p) 
   .grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: dense;
     gap: 16px;
   }
-  .wide {
-    grid-column: span 3;
+  /* The card picks its layout from the width of its cell. */
+  .cell {
+    container-type: inline-size;
   }
-  @media (max-width: 1023px) {
+  @media (min-width: 1024px) {
+    .cell[data-size3='lg'] {
+      grid-column: span 2;
+    }
+    .cell[data-size3='full'] {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 640px) and (max-width: 1023px) {
     .grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .wide {
-      grid-column: span 2;
+    .cell:is([data-size2='lg'], [data-size2='full']) {
+      grid-column: 1 / -1;
     }
   }
   @media (max-width: 639px) {
     .grid {
-      grid-template-columns: 1fr;
-    }
-    .wide {
-      grid-column: auto;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>
