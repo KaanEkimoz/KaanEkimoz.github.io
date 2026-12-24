@@ -104,9 +104,9 @@ const en: Dict = {
   },
   toggle: { theme: 'Toggle theme', language: 'Toggle language' },
   meta: {
-    siteTitle: 'Kaan Usta — Developer',
+    siteTitle: 'Kaan Usta — AI-Native Developer',
     siteDescription:
-      'Developer in Istanbul. I build web, mobile and game projects together with AI agents, from the first idea to release.',
+      'AI-native developer in Istanbul. I build web, mobile and game projects together with AI agents, from the first idea to release.',
     blogTitle: 'Blog',
     blogDescription: 'Devlogs, build notes and things I learned shipping software.',
     projectsTitle: 'Projects',
@@ -161,7 +161,7 @@ const tr: Dict = {
   },
   toggle: { theme: 'Temayı değiştir', language: 'Dili değiştir' },
   meta: {
-    siteTitle: 'Kaan Usta — Developer',
+    siteTitle: 'Kaan Usta — AI-Native Developer',
     siteDescription:
       "İstanbul'da yaşayan bir geliştiriciyim. Yapay zekâ ajanlarıyla birlikte web, mobil ve oyun projeleri geliştiriyor, fikirden yayına kadar bütün süreci yönetiyorum.",
     blogTitle: 'Blog',

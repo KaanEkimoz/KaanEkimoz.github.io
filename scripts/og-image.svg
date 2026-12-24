@@ -35,10 +35,9 @@
   <text x="134" y="100" font-family="'JetBrains Mono', monospace" font-size="26" font-weight="500" fill="#e9efff">kaanusta<tspan fill="#3d7bff">.dev</tspan></text>
 
   <text x="80" y="222" font-family="'JetBrains Mono', monospace" font-size="20" font-weight="500" fill="#95a3c2" letter-spacing="4">KAAN USTA · ISTANBUL</text>
-  <text font-family="'Sora Medium', Sora, sans-serif" font-size="74" letter-spacing="-3" fill="#e9efff">
-    <tspan x="76" y="318">Developer</tspan>
-    <tspan x="76" y="402">working with</tspan>
-    <tspan x="76" y="486" fill="url(#em)">AI agents</tspan>
+  <text font-family="'Sora Medium', Sora, sans-serif" font-size="96" letter-spacing="-4" fill="#e9efff">
+    <tspan x="76" y="340" fill="url(#em)">AI-Native</tspan>
+    <tspan x="76" y="446">Developer</tspan>
   </text>
-  <text x="80" y="546" font-family="Geist, sans-serif" font-size="24" fill="#95a3c2">AI agents · MCP · Web · Mobile · Games</text>
+  <text x="80" y="524" font-family="Geist, sans-serif" font-size="24" fill="#95a3c2">AI agents · MCP · Web · Mobile · Games</text>
 </svg>

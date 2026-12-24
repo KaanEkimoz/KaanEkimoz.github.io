@@ -14,7 +14,7 @@ export const pick = (v: L10n | string, lang: Lang): string => (typeof v === 'str
 export const copy = {
   hero: {
     hi: { en: "Hi, I'm Kaan", tr: 'Merhaba, ben Kaan' },
-    title: { en: 'Developer', tr: 'Developer' },
+    title: { en: 'AI-Native Developer', tr: 'AI-Native Developer' },
     lede: {
       en: 'I work together with AI agents. We run the whole process as a team, from the first idea to release.',
       tr: 'Yapay zekâ ajanlarıyla birlikte çalışıyorum. Fikirden yayına kadar bütün süreci uçtan uca beraber yönetiyoruz.',
@@ -124,10 +124,10 @@ export const copy = {
   },
   resume: {
     title: { en: 'Resume', tr: 'Özgeçmiş' },
-    metaDescription: { en: 'Resume of Kaan Usta, developer in Istanbul.', tr: "Kaan Usta'nın özgeçmişi; İstanbul'da yaşayan bir geliştirici." },
+    metaDescription: { en: 'Resume of Kaan Usta, AI-native developer in Istanbul.', tr: "Kaan Usta'nın özgeçmişi; İstanbul'da yaşayan bir geliştirici." },
     print: { en: 'Download PDF', tr: 'PDF indir' },
     summary: {
-      en: "Developer in Istanbul, freelancing since January 2026. I build web, mobile, desktop and game projects together with AI agents: I plan the work, split it between them, and check the result with tests and CI guards I wrote myself. Since June 2026 that includes Patimania, a pet-services marketplace. Before that I spent six years making games in Unity.",
+      en: "AI-native developer in Istanbul, freelancing since January 2026. I build web, mobile, desktop and game projects together with AI agents: I plan the work, split it between them, and check the result with tests and CI guards I wrote myself. Since June 2026 that includes Patimania, a pet-services marketplace. Before that I spent six years making games in Unity.",
       tr: "İstanbul'da yaşayan bir geliştiriciyim, Ocak 2026'dan beri freelance çalışıyorum. Yapay zekâ ajanlarıyla birlikte web, mobil, masaüstü ve oyun projeleri geliştiriyorum: işi planlayıp ajanlara bölüyor, sonucu kendi yazdığım testler ve CI nöbetçileriyle denetliyorum. Haziran 2026'dan beri bir pet hizmetleri pazaryeri olan Patimania da bu projelerden biri. Öncesinde altı yıl Unity ile oyun geliştirdim.",
     },
     experience: { en: 'Experience', tr: 'Deneyim' },

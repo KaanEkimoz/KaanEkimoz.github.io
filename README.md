@@ -1,6 +1,6 @@
 # kaanusta.dev
 
-Personal site and blog for **Kaan Usta** — developer in Istanbul, building web, mobile and game projects with AI agents.
+Personal site and blog for **Kaan Usta** — AI-native developer in Istanbul, building web, mobile and game projects with AI agents.
 
 **Live:** [kaanusta.dev](https://kaanusta.dev)
 
