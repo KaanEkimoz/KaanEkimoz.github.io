@@ -52,6 +52,8 @@ const projects = defineCollection({
       youtubeId: z.string().optional(),
       // A vertical YouTube Short, shown next to the trailer (or alone).
       youtubeShortId: z.string().optional(),
+      // A vertical video served from public/videos (not on YouTube), with its still.
+      video: z.object({ src: z.string().startsWith('/videos/'), poster: image() }).optional(),
       order: z.number().optional(),
       // Locale of this entry. Files without a frontmatter value default to
       // English; Turkish entries set `lang: tr` (paired with a `-tr.md`

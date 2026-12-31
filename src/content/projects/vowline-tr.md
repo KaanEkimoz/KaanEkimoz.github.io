@@ -30,6 +30,9 @@ gallery:
   - "../../assets/projects/vowline/gallery/06-settings-tr.webp"
   - "../../assets/projects/vowline/gallery/07-bedtime-tr.webp"
   - "../../assets/projects/vowline/gallery/08-week-tr.webp"
+video:
+  src: "/videos/vowline-tr.mp4"
+  poster: "../../assets/projects/vowline/video-poster-tr.webp"
 order: 11
 lang: tr
 ---
