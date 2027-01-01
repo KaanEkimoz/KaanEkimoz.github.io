@@ -1,7 +1,10 @@
 /**
  * Hero scene: four small robots carry blocks and build my games and apps
- * (models.ts). A finished one lifts off and the crew starts the next.
- * A click or tap makes them work faster for a few seconds.
+ * (models.ts), in a new random order on every visit. A finished one lifts off
+ * and the crew starts the next. A click or tap speeds everything up for a few
+ * seconds, the celebration and the lift-off included.
+ * They stand on a wide grid floor that fades into the page, so the scene has
+ * no edge of its own.
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -9,7 +12,7 @@ import { clamp, softDot, type Make } from './stage';
 import { MAX_BLOCKS, MODELS } from './models';
 
 interface Options {
-  /** Where the platform goes: centre and width in canvas pixels. */
+  /** Where the crew works: centre and width in canvas pixels. */
   place(w: number, h: number): { x: number; y: number; w: number };
   /** Name of the finished project, or '' to hide it. */
   name(text: string, x: number, y: number): void;
@@ -22,7 +25,8 @@ type Block = {
 };
 type Phase = 'build' | 'done' | 'launch';
 
-const S = 13.6; // platform side
+const CREW = 17.6; // world width of the robots' round, corner to corner
+const FLOOR = 17; // radius where the floor has faded out
 const U = 0.8; // block side
 const HURRY = 5; // seconds one click lasts
 
@@ -41,30 +45,52 @@ export const buildSite = (opt: Options): Make => (view, ptr, el) => {
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 14, bottom: -11, far: 50 });
   scene.add(world, hemi, sun);
 
-  // Platform, with the hero's grid on top
-  const baseMat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05, envMapIntensity: 0.5 });
-  const base = new THREE.Mesh(new RoundedBoxGeometry(S, 1.1, S, 5, 0.5), baseMat);
-  base.position.y = -0.55;
+  // Floor: grid lines that fade with distance, a soft wash of light, and the outline of the building plot
+  const pts: number[] = [], cols: number[] = [];
+  const line = (x0: number, z0: number, x1: number, z1: number, a?: number) => {
+    for (const [x, z] of [[x0, z0], [x1, z1]]) {
+      pts.push(x, 0.012, z);
+      cols.push(1, 1, 1, a ?? Math.pow(clamp(1 - Math.hypot(x, z) / FLOOR), 1.3));
+    }
+  };
+  for (let i = -FLOOR; i <= FLOOR; i++) for (let j = -FLOOR; j < FLOOR; j++) { line(i, j, i, j + 1); line(j, i, j + 1, i); }
+  const lines = (from: number) => new THREE.BufferGeometry()
+    .setAttribute('position', new THREE.Float32BufferAttribute(pts.slice(from * 3), 3))
+    .setAttribute('color', new THREE.Float32BufferAttribute(cols.slice(from * 4), 4));
+  const gridMat = new THREE.LineBasicMaterial({ transparent: true, vertexColors: true, depthWrite: false });
+  const grid = new THREE.LineSegments(lines(0), gridMat);
+  const own = pts.length / 3, e = 4;
+  for (const s of [-e, e]) { line(-e, s, e, s, 1); line(s, -e, s, e, 1); }
+  const plotMat = new THREE.LineBasicMaterial({ transparent: true, depthWrite: false });
+  const plot = new THREE.LineSegments(lines(own), plotMat);
+  const shadeMat = new THREE.ShadowMaterial({ depthWrite: false });
+  const base = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), shadeMat);
+  base.rotation.x = -Math.PI / 2;
   base.receiveShadow = true;
-  const rimMat = new THREE.MeshBasicMaterial();
-  const rim = new THREE.Mesh(new RoundedBoxGeometry(S + 0.08, 0.12, S + 0.08, 3, 0.06), rimMat);
-  rim.position.y = -0.62;
-  const pts: number[] = [];
-  for (let i = -6; i <= 6; i++) pts.push(i, 0.012, -6, i, 0.012, 6, -6, 0.012, i, 6, 0.012, i);
-  const gridMat = new THREE.LineBasicMaterial({ transparent: true });
-  const grid = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)), gridMat);
   const blobMat = new THREE.MeshBasicMaterial({ map: softDot(), transparent: true, depthWrite: false });
-  const blob = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), blobMat);
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR * 2, FLOOR * 2), blobMat);
   blob.rotation.x = -Math.PI / 2;
-  blob.position.y = -3.2;
+  blob.position.y = -0.02;
   const mesh = new THREE.InstancedMesh(new RoundedBoxGeometry(U, U, U, 2, 0.09), new THREE.MeshStandardMaterial({ roughness: 0.38, envMapIntensity: 0.55 }), MAX_BLOCKS);
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.frustumCulled = false;
-  world.add(base, rim, grid, blob, mesh);
+  world.add(blob, base, grid, plot, mesh);
 
-  let which = 0, blocks: Block[] = [], top = 1, phase: Phase = 'build', clock = 0, t = 0, hurry = 0, named = false;
+  // Shuffled again after every round, without the same project twice in a row
+  const order: typeof MODELS = [];
+  let now = MODELS[0];
+  const next = () => {
+    if (!order.length) {
+      order.push(...MODELS);
+      for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      if (order[order.length - 1] === now) order.reverse();
+    }
+    now = order.pop()!;
+  };
+  let beat = 0, blocks: Block[] = [], top = 1, phase: Phase = 'build', clock = 0, t = 0, hurry = 0, named = false;
   const load = () => {
-    const seen = new Map(MODELS[which % MODELS.length].build().map((b) => [b.slice(0, 3).join(), b]));
+    next();
+    const seen = new Map(now.build().map((b) => [b.slice(0, 3).join(), b]));
     blocks = [...seen.values()].slice(0, MAX_BLOCKS).map(([x, y, z, c]) => ({
       goal: new THREE.Vector3(x * U, (y + 0.5) * U, z * U), c: new THREE.Color(c), y,
       p: new THREE.Vector3(), from: new THREE.Vector3(), rx: 0, ry: 0, rz: 0, s: 0, t: 0, pop: 0, st: 'wait',
@@ -123,7 +149,7 @@ export const buildSite = (opt: Options): Make => (view, ptr, el) => {
 
   const V = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), SC = new THREE.Vector3(), E = new THREE.Euler(), look = new THREE.Vector3();
   const ray = new THREE.Raycaster(), P2 = new THREE.Vector2(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.2);
-  /** Is the pointer over the platform or the model on it? */
+  /** Is the pointer over the crew or the model? */
   const over = () => {
     const { x, y, w } = spot, dx = Math.abs(ptr.px - x), up = y - ptr.py;
     return dx / (w * 0.5) + Math.abs(up) / (w * 0.34) < 1 || (dx < w * 0.2 && up > 0 && up < w * 0.62);
@@ -170,7 +196,7 @@ export const buildSite = (opt: Options): Make => (view, ptr, el) => {
     b.yaw += turn(b.yaw, face) * Math.min(1, dt * 9);
     if (moving) b.step += dt * 13;
     b.kick = Math.max(0, b.kick - dt * 4);
-    const hop = party ? Math.abs(Math.sin(t * 7 + b.home * 3)) * (view.calm ? 0.2 : 0.55) : 0;
+    const hop = party ? Math.abs(Math.sin(beat * 7 + b.home * 3)) * (view.calm ? 0.2 : 0.55) : 0;
     b.g.position.set(x, hop, z);
     b.g.rotation.y = b.yaw;
     b.body.position.y = moving ? Math.abs(Math.sin(b.step)) * 0.09 : Math.sin(t * 2.4 + b.home) * 0.02;
@@ -192,6 +218,7 @@ export const buildSite = (opt: Options): Make => (view, ptr, el) => {
 
   const sim = (dt: number, gaze: boolean) => {
     clock += dt;
+    beat += dt;
     for (const b of bots) bot(b, dt, gaze);
     let placed = 0;
     for (const k of blocks) {
@@ -206,9 +233,10 @@ export const buildSite = (opt: Options): Make => (view, ptr, el) => {
         placed++;
       }
     }
-    if (phase === 'build' && placed === blocks.length) { phase = 'done'; clock = 0; hurry = 0; }
+    // Ease off when a model is finished, so it can be seen; another click hurries this part too.
+    if (phase === 'build' && placed === blocks.length) { phase = 'done'; clock = 0; hurry = Math.min(hurry, 1); }
     else if (phase === 'done' && clock > 3.6) { phase = 'launch'; clock = 0; }
-    else if (phase === 'launch' && clock > 2.2) { phase = 'build'; clock = 0; which++; load(); bots.forEach((b, i) => { b.st = 'back'; b.t = -i * 0.2; }); }
+    else if (phase === 'launch' && clock > 2.2) { phase = 'build'; clock = 0; load(); bots.forEach((b, i) => { b.st = 'back'; b.t = -i * 0.2; }); }
   };
 
   const draw = () => {
@@ -230,19 +258,21 @@ export const buildSite = (opt: Options): Make => (view, ptr, el) => {
   return {
     scene, cam,
     theme(l) {
-      baseMat.color.set(l ? '#f4f7ff' : '#16233f');
       gridMat.color.set(l ? '#2459e8' : '#7aa2ff');
-      gridMat.opacity = l ? 0.22 : 0.13;
-      rimMat.color.set(l ? '#2459e8' : '#3d7bff');
+      gridMat.opacity = l ? 0.3 : 0.24;
+      plotMat.color.set(l ? '#2459e8' : '#5b8cff');
+      plotMat.opacity = l ? 0.55 : 0.7;
+      shadeMat.color.set(l ? '#2a4690' : '#000');
+      shadeMat.opacity = l ? 0.28 : 0.5;
       hemi.intensity = l ? 1.15 : 0.55;
       sun.intensity = l ? 1.9 : 2;
-      blobMat.color.set(l ? '#4a6fd0' : '#2a63ff');
-      blobMat.opacity = l ? 0.3 : 0.28;
+      blobMat.color.set(l ? '#ffffff' : '#1d4fd8');
+      blobMat.opacity = l ? 0.75 : 0.3;
     },
     size() {
       spot = opt.place(view.w, view.h);
       cam.aspect = view.w / view.h;
-      const across = (S * 1.42 * view.w) / spot.w;
+      const across = (CREW * view.w) / spot.w;
       cam.userData.d = across / (2 * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect);
       cam.setViewOffset(view.w, view.h, view.w / 2 - spot.x, view.h / 2 - spot.y, view.w, view.h);
     },
@@ -258,21 +288,20 @@ export const buildSite = (opt: Options): Make => (view, ptr, el) => {
       cam.position.set(Math.sin(az) * Math.cos(tilt) * d, Math.sin(tilt) * d, Math.cos(az) * Math.cos(tilt) * d);
       cam.lookAt(0, 0, 0);
       cam.updateMatrixWorld();
-      world.position.y = view.calm ? 0 : Math.sin(t * 0.7) * 0.12;
       el.style.cursor = ptr.on && over() ? 'pointer' : '';
       let gaze = false;
       if (ptr.on) { ray.setFromCamera(P2.set(ptr.x, ptr.y), cam); gaze = !!ray.ray.intersectPlane(floor, look); }
 
       // Each click adds speed; the crew calms down one level every few seconds.
       hurry = Math.max(0, hurry - dt / HURRY);
-      const level = phase === 'build' ? Math.ceil(hurry) : 0, pace = [1, 2.4, 3.8, 5.4][level], parts = Math.ceil((dt * pace) / 0.04);
+      const level = Math.ceil(hurry), pace = [1, 2.4, 3.8, 5.4][level], parts = Math.ceil((dt * pace) / 0.04);
       for (let i = 0; i < parts; i++) sim((dt * pace) / parts, gaze);
       draw();
 
       const show = phase === 'done' && clock > 0.15;
       if (show || named) {
         V.set(0, top + 0.9, 0).project(cam);
-        opt.name(show ? MODELS[which % MODELS.length].name : '', ((V.x + 1) / 2) * view.w, ((1 - V.y) / 2) * view.h);
+        opt.name(show ? now.name : '', ((V.x + 1) / 2) * view.w, ((1 - V.y) / 2) * view.h);
       }
       named = show;
     },
