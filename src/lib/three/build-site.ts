@@ -3,6 +3,7 @@
  * (models.ts), in a new random order on every visit. A finished one lifts off
  * and the crew starts the next. A click or tap speeds everything up for a few
  * seconds, the celebration and the lift-off included.
+ * Hold and drag sideways to turn the scene and look from any side.
  * They stand on a wide grid floor that fades into the page, so the scene has
  * no edge of its own.
  */
@@ -87,6 +88,7 @@ export const buildSite = (opt: Options): Make => (view, ptr, el) => {
     }
     now = order.pop()!;
   };
+  let az = Math.PI / 4, spin = 0, lean = 0, grip: number | null = null; // view angle, its speed, pointer lean, last drag x
   let beat = 0, blocks: Block[] = [], top = 1, phase: Phase = 'build', clock = 0, t = 0, hurry = 0, named = false;
   const load = () => {
     next();
@@ -191,7 +193,7 @@ export const buildSite = (opt: Options): Make => (view, ptr, el) => {
     const [x, z] = ring(b.a, b.lane), party = phase !== 'build';
     if (face === null) {
       if (b.st === 'idle' && gaze && !party) face = Math.atan2(look.x - x, look.z - z);
-      else face = b.st === 'idle' || b.st === 'pick' || party ? Math.PI / 4 : Math.atan2(-x, -z);
+      else face = b.st === 'idle' || b.st === 'pick' || party ? az : Math.atan2(-x, -z);
     }
     b.yaw += turn(b.yaw, face) * Math.min(1, dt * 9);
     if (moving) b.step += dt * 13;
@@ -276,6 +278,17 @@ export const buildSite = (opt: Options): Make => (view, ptr, el) => {
       cam.userData.d = across / (2 * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect);
       cam.setViewOffset(view.w, view.h, view.w / 2 - spot.x, view.h / 2 - spot.y, view.w, view.h);
     },
+    sideways: true,
+    down() {
+      if (!over()) return false;
+      grip = ptr.px;
+      spin = 0;
+      return true;
+    },
+    up(moved) {
+      grip = null;
+      if (!moved || view.calm) spin = 0;
+    },
     tap(x, y) {
       if (!over()) return;
       hurry = Math.min(3, Math.ceil(hurry) + 1);
@@ -283,12 +296,22 @@ export const buildSite = (opt: Options): Make => (view, ptr, el) => {
     },
     step(dt) {
       t += dt;
-      const sway = view.calm ? 0 : Math.sin(t * 0.12) * 0.07 + (ptr.on ? clamp(ptr.x, -1, 1) * 0.1 : 0);
-      const az = Math.PI / 4 + sway, tilt = 0.56, d = cam.userData.d;
-      cam.position.set(Math.sin(az) * Math.cos(tilt) * d, Math.sin(tilt) * d, Math.cos(az) * Math.cos(tilt) * d);
+      // The near side follows the pointer while held, then the turn runs out.
+      if (grip !== null) {
+        const d = (grip - ptr.px) / (spot.w * 0.32);
+        grip = ptr.px;
+        az += d;
+        spin += (d / Math.max(dt, 0.004) - spin) * Math.min(1, dt * 14);
+      } else {
+        az += spin * dt;
+        spin *= Math.exp(-2.6 * dt);
+      }
+      if (grip === null) lean += ((ptr.on && !view.calm ? clamp(ptr.x, -1, 1) * 0.1 : 0) - lean) * Math.min(1, dt * 4);
+      const a = az + lean + (view.calm ? 0 : Math.sin(t * 0.12) * 0.07), tilt = 0.56, d = cam.userData.d;
+      cam.position.set(Math.sin(a) * Math.cos(tilt) * d, Math.sin(tilt) * d, Math.cos(a) * Math.cos(tilt) * d);
       cam.lookAt(0, 0, 0);
       cam.updateMatrixWorld();
-      el.style.cursor = ptr.on && over() ? 'pointer' : '';
+      el.style.cursor = grip !== null ? 'grabbing' : ptr.on && over() ? 'grab' : '';
       let gaze = false;
       if (ptr.on) { ray.setFromCamera(P2.set(ptr.x, ptr.y), cam); gaze = !!ray.ray.intersectPlane(floor, look); }
 

@@ -32,6 +32,8 @@ export interface Scene3D {
   /** True when something was grabbed. */
   down?(): boolean;
   up?(moved: boolean): void;
+  /** Dragging goes sideways only, so an up or down swipe that starts on it still scrolls the page. */
+  sideways?: boolean;
 }
 export type Make = (view: View, ptr: Pointer, el: HTMLCanvasElement) => Scene3D;
 
@@ -103,20 +105,24 @@ export function mount(el: HTMLCanvasElement, make: Make, gaze: HTMLElement = el)
     ptr.y = 1 - (ptr.py / r.height) * 2;
     ptr.on = true;
   };
-  let held = false, from = [0, 0];
-  const grab = (x: number, y: number) => { track(x, y); from = [x, y]; return (held = !!s.down?.()); };
-  const release = (x: number, y: number) => { if (held) s.up?.(Math.hypot(x - from[0], y - from[1]) > 7); held = false; };
+  let held = false, dragged = false, from = [0, 0];
+  const byTouch = (e: PointerEvent) => e.pointerType === 'touch' && !s.sideways;
+  if (s.sideways) el.style.touchAction = 'pan-y';
+  const grab = (x: number, y: number) => { track(x, y); from = [x, y]; dragged = false; return (held = !!s.down?.()); };
+  const release = (x: number, y: number) => { if (held) s.up?.((dragged = Math.hypot(x - from[0], y - from[1]) > 7)); held = false; };
   gaze.addEventListener('pointermove', (e) => track(e.clientX, e.clientY), on);
   gaze.addEventListener('pointerleave', () => { if (!held) ptr.on = false; }, on);
-  el.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch' && e.button === 0 && grab(e.clientX, e.clientY)) el.setPointerCapture(e.pointerId); }, on);
-  el.addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') release(e.clientX, e.clientY); }, on);
+  el.addEventListener('pointerdown', (e) => { if (!byTouch(e) && e.button === 0 && grab(e.clientX, e.clientY)) el.setPointerCapture(e.pointerId); }, on);
+  el.addEventListener('pointerup', (e) => { if (!byTouch(e)) release(e.clientX, e.clientY); if (e.pointerType === 'touch') ptr.on = false; }, on);
   el.addEventListener('pointercancel', () => { if (held) s.up?.(true); held = false; ptr.on = false; }, on);
-  // A finger that lands on something drags it; anywhere else it scrolls the page.
-  el.addEventListener('touchstart', (e) => { const q = e.touches[0]; if (e.touches.length === 1 && s.down && grab(q.clientX, q.clientY)) e.preventDefault(); else ptr.on = false; }, { ...on, passive: false });
-  el.addEventListener('touchmove', (e) => { if (held) { e.preventDefault(); track(e.touches[0].clientX, e.touches[0].clientY); } }, { ...on, passive: false });
-  el.addEventListener('touchend', (e) => { const q = e.changedTouches[0]; release(q.clientX, q.clientY); ptr.on = false; }, on);
-  el.addEventListener('touchcancel', () => { if (held) s.up?.(true); held = false; ptr.on = false; }, on);
-  el.addEventListener('click', (e) => { track(e.clientX, e.clientY); s.tap?.(ptr.px, ptr.py); if (matchMedia('(hover: none)').matches) ptr.on = false; }, on);
+  if (!s.sideways) {
+    // A finger that lands on something drags it; anywhere else it scrolls the page.
+    el.addEventListener('touchstart', (e) => { const q = e.touches[0]; if (e.touches.length === 1 && s.down && grab(q.clientX, q.clientY)) e.preventDefault(); else ptr.on = false; }, { ...on, passive: false });
+    el.addEventListener('touchmove', (e) => { if (held) { e.preventDefault(); track(e.touches[0].clientX, e.touches[0].clientY); } }, { ...on, passive: false });
+    el.addEventListener('touchend', (e) => { const q = e.changedTouches[0]; release(q.clientX, q.clientY); ptr.on = false; }, on);
+    el.addEventListener('touchcancel', () => { if (held) s.up?.(true); held = false; ptr.on = false; }, on);
+  }
+  el.addEventListener('click', (e) => { if (dragged) { dragged = false; return; } track(e.clientX, e.clientY); s.tap?.(ptr.px, ptr.py); if (matchMedia('(hover: none)').matches) ptr.on = false; }, on);
   document.addEventListener('visibilitychange', toggle, on);
 
   const io = new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; toggle(); });
