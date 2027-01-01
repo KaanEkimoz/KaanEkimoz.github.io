@@ -56,26 +56,28 @@
 }
 
 html[data-theme='light'] {
-  /* A blue-grey ground so white cards stand out, blue-tinted borders and shadows. */
-  --bg-base: 233 239 252;
+  /* A clean, slightly cool white with pure white cards on it, near-black navy
+     text and a livelier blue. Borders and shadows are neutral; blue is kept
+     for the hero sky, the tinted sections and things you can click. */
+  --bg-base: 247 249 252;
   --bg-elev: 255 255 255;
-  --bg-elev-2: 222 231 251;
+  --bg-elev-2: 234 239 248;
 
-  --accent-1: 36 89 232;
-  --accent-2: 14 116 144;
-  --accent-3: 79 70 229;
-  --accent-strong: 36 89 232;
+  --accent-1: 20 76 212; /* a step deeper than the buttons, for small text on tints */
+  --accent-2: 2 110 165;
+  --accent-3: 91 76 226;
+  --accent-strong: 27 92 240;
 
-  --text-100: 10 19 48;
-  --text-200: 70 85 120;
-  --text-300: 92 106 140;
+  --text-100: 11 18 38;
+  --text-200: 60 70 95;
+  --text-300: 92 102 126;
 
-  --border: 200 212 240;
+  --border: 219 226 238;
 
-  --grid-line: 36 89 232;
+  --grid-line: 27 92 240;
   --field-boost: 2;
-  --glow: 0 0 0 1px rgb(36 89 232 / 0.14), 0 24px 60px -32px rgb(36 89 232 / 0.45);
-  --shadow: 0 1px 2px rgb(20 45 120 / 0.06), 0 14px 34px -16px rgb(36 89 232 / 0.26);
+  --glow: 0 0 0 1px rgb(27 92 240 / 0.14), 0 24px 60px -32px rgb(27 92 240 / 0.45);
+  --shadow: 0 1px 2px rgb(16 28 64 / 0.05), 0 12px 28px -14px rgb(16 28 64 / 0.16);
 
   color-scheme: light;
 }
@@ -342,27 +344,51 @@ html[data-theme='light'] {
   }
 }
 
-/* Light theme details: soft blue washes behind the page and behind every
-   other home section, blue-tinted card shadows, a tinted header and footer.
+/* Light theme details: a blue sky behind the hero that runs out into the page,
+   (a shorter one tops the other pages and shows through the header), a flat
+   blue tint behind every other home section, the same sky coming back
+   behind the contact section, and a navy footer to close the page.
    The dark theme is untouched. */
 html[data-theme='light'] body {
+  background: linear-gradient(180deg, #c3d7ff 0, #dfeaff 180px, rgb(var(--bg-base)) 520px) no-repeat rgb(var(--bg-base));
+}
+/* Small text and hairlines need a little more ink on the sky. */
+html[data-theme='light'] :is(.hero, #contact) {
+  --accent-1: 18 74 208;
+  --text-300: 74 84 112;
+  --border: 190 206 238;
+}
+html[data-theme='light'] .hero {
+  border-bottom-color: transparent;
   background:
-    radial-gradient(1100px 520px at 88% -6%, rgb(61 123 255 / 0.12), transparent 62%),
-    radial-gradient(900px 600px at -12% 38%, rgb(34 211 238 / 0.07), transparent 60%),
-    rgb(var(--bg-base));
+    linear-gradient(rgb(var(--grid-line) / 0.07) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgb(var(--grid-line) / 0.07) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(172deg, #bdd3ff 0%, #d9e6ff 38%, #eef4ff 72%, rgb(var(--bg-base)) 100%);
 }
 html[data-theme='light'] :is(#method, #skills, #writing) {
   padding-bottom: clamp(72px, 8vw, 104px);
-  background: linear-gradient(180deg, rgb(61 123 255 / 0.075), rgb(61 123 255 / 0.03) 70%, rgb(61 123 255 / 0.06));
-  border-block: 1px solid rgb(36 89 232 / 0.1);
+  background: #e9f0fc;
 }
 /* Room between a section and the tinted one below it. */
 html[data-theme='light'] :is(#about, #career, #github) {
   padding-bottom: clamp(56px, 6vw, 80px);
 }
+html[data-theme='light'] #contact {
+  border-top: 0;
+  background: linear-gradient(180deg, rgb(var(--bg-base)) 0%, #e3edff 45%, #c6d9ff 100%);
+}
+html[data-theme='light'] #writing + #contact {
+  margin-top: 0;
+}
 html[data-theme='light'] :is(.panel, .lite-yt) {
   box-shadow: var(--shadow);
 }
 html[data-theme='light'] .site-footer {
-  background: linear-gradient(180deg, rgb(61 123 255 / 0.05), rgb(61 123 255 / 0.1));
+  --text-100: 255 255 255;
+  --text-200: 190 202 230;
+  --text-300: 160 174 208;
+  --accent-1: 122 165 255;
+  --accent-2: 122 205 255;
+  --border: 11 20 48;
+  background: #0b1430;
 }

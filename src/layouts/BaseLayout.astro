@@ -63,32 +63,32 @@ const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : ''
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
 
-    {/* Pre-paint language redirect — only runs on the locale roots ("/"
-        and "/tr/"). The site always *defaults* to English (no saved
-        preference → EN), but once a visitor explicitly clicks the TR
-        pill the choice is remembered in localStorage and a later visit
-        to "/" silently bounces them to "/tr/". Symmetric for explicit
-        EN. Deep links (/blog/x, /projects/y, …) are never redirected so
-        bookmarked and shared URLs stay stable across people with
-        different saved preferences. Initial page load only — ClientRouter
-        navigations don't re-execute inline scripts, which is what we
-        want here. */}
-    <script is:inline>
-      (function () {
-        try {
-          var stored = localStorage.getItem('fx-lang');
-          if (stored !== 'en' && stored !== 'tr') return;
-          var path = location.pathname;
-          var isEnRoot = path === '/';
-          var isTrRoot = path === '/tr/' || path === '/tr';
-          if (stored === 'tr' && isEnRoot) {
-            location.replace('/tr/');
-          } else if (stored === 'en' && isTrRoot) {
-            location.replace('/');
-          }
-        } catch (e) {}
-      })();
-    </script>
+    {/* Pre-paint language choice. English addresses open in Turkish for
+        people who picked TR before or, when nothing was picked yet, whose
+        browser prefers Turkish over English. A click on EN or TR always
+        wins over the browser. Turkish addresses stay Turkish (only the
+        root follows a saved EN), so search engines, which browse in
+        English, keep seeing both versions. Initial page load only:
+        ClientRouter navigations don't re-execute inline scripts. */}
+    {!/^\/(tr\/)?404/.test(pathname) && (
+      <script is:inline>
+        (function () {
+          try {
+            var pick = localStorage.getItem('fx-lang');
+            if (pick !== 'en' && pick !== 'tr') {
+              pick = (navigator.languages || [navigator.language])
+                .map(function (l) { return String(l).slice(0, 2).toLowerCase(); })
+                .filter(function (l) { return l === 'en' || l === 'tr'; })[0];
+              if (pick !== 'tr') return;
+            }
+            var path = location.pathname;
+            var tail = location.search + location.hash;
+            if (pick === 'tr' && !/^\/tr(\/|$)/.test(path)) location.replace('/tr' + path + tail);
+            else if (pick === 'en' && /^\/tr\/?$/.test(path)) location.replace('/' + tail);
+          } catch (e) {}
+        })();
+      </script>
+    )}
 
     {/* Pre-paint theme setter — must run before any styled content lays
         out, otherwise the page flashes the wrong theme. Reads the user's
@@ -112,12 +112,19 @@ const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : ''
                     : 'dark');
             document.documentElement.dataset.theme = theme;
             var meta = document.querySelector('meta[name="theme-color"]');
-            var color = theme === 'light' ? '#f3f6ff' : '#050912';
+            var color = theme === 'light' ? '#f7f9fc' : '#050912';
             if (meta) meta.setAttribute('content', color);
           } catch (e) {}
         }
         apply();
         document.addEventListener('astro:after-swap', apply);
+        // Follow the system while the page is open; a choice made with the button still wins.
+        try {
+          matchMedia('(prefers-color-scheme: light)').addEventListener('change', function () {
+            apply();
+            document.dispatchEvent(new Event('theme:sync'));
+          });
+        } catch (e) {}
       })();
     </script>
     <link rel="icon" href="/favicon.ico" sizes="32x32" />

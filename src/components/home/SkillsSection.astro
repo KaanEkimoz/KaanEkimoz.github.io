@@ -76,6 +76,13 @@ const halves = [
     margin-bottom: 8px;
     transition: opacity 0.4s;
   }
+  /* The palette is made for navy; on white the titles and dots need more ink. */
+  :global(html[data-theme='light']) :is(.group h3, .rows h3) {
+    color: color-mix(in srgb, var(--c) 52%, rgb(var(--text-100)));
+  }
+  :global(html[data-theme='light']) .group li i {
+    background: color-mix(in srgb, var(--c) 82%, rgb(var(--text-100)));
+  }
   .group ul {
     position: relative;
     display: grid;
