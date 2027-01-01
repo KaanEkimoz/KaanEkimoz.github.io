@@ -1,11 +1,10 @@
 ---
 /**
- * Hero background: a live data field drawn on a canvas.
- * - bars along the bottom read like a streaming metric, with a scan light
- * - nodes drift and link when close; packets travel along the links
- * - the pointer lights up nearby nodes and links to them
+ * Hero background: bars along the bottom edge, drawn on a canvas.
+ * - they read like a streaming metric, with a scan light
  * - `hero:pulse` events (fired by the ask box for each streamed word)
- *   kick the bars under the box and send a packet from the nearest node
+ *   kick the bars under the box
+ * The 3D scene above them is HeroBuild.
  * Pauses when off screen or the tab is hidden; draws one still frame
  * when reduced motion is on.
  */
@@ -24,18 +23,12 @@
 </style>
 
 <script>
-  type Node = { x: number; y: number; vx: number; vy: number; r: number; hub: boolean };
   type Bar = { x: number; h: number; k: number; top: number };
-  type Packet = { a: Node; b: Node; t: number };
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let stop: (() => void) | null = null;
 
-  function rand(seed: number) {
-    return () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  }
   const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
   const wave = (i: number, t: number) =>
     0.5 + 0.5 * (0.5 * Math.sin(i * 0.19 + t * 0.0012) + 0.32 * Math.sin(i * 0.051 - t * 0.0006 + 1.7) + 0.18 * Math.sin(i * 0.73 + t * 0.0031));
 
@@ -48,8 +41,8 @@
     const host = canvas.parentElement!;
 
     let W = 0, H = 0, DPR = 1;
-    let nodes: Node[] = [], bars: Bar[] = [], packets: Packet[] = [];
-    let ptr = { x: -999, y: -999 }, lastPacket = 0, visible = true, raf = 0;
+    let bars: Bar[] = [];
+    let visible = true, raf = 0;
     let col = { faint: '', accent: '', cool: '' }, boost = 1;
 
     const readColors = () => {
@@ -65,40 +58,18 @@
       if (!r.width) return;
       DPR = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height;
       canvas.width = W * DPR; canvas.height = H * DPR;
-      const narrow = W < 600, rnd = rand(7);
-      nodes = Array.from({ length: narrow ? 22 : 40 }, () => ({
-        x: rnd() * W, y: rnd() * H * 0.8, vx: (rnd() - 0.5) * 0.22, vy: (rnd() - 0.5) * 0.14, r: 1 + rnd() * 1.6, hub: rnd() < 0.14,
-      }));
+      const narrow = W < 600;
       const step = narrow ? 7 : 9;
       bars = [];
       for (let x = step / 2; x < W; x += step) bars.push({ x, h: 0.3, k: 0, top: H });
-      packets = [];
-    };
-
-    const spawn = (from?: Node) => {
-      const a = from ?? nodes[(Math.random() * nodes.length) | 0];
-      if (!a) return;
-      let best: Node | null = null, bd = 1e9;
-      for (const b of nodes) {
-        if (b === a) continue;
-        const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (d < 150 && d < bd && Math.random() < 0.7) { bd = d; best = b; }
-      }
-      if (best) packets.push({ a, b: best, t: 0 });
-      if (packets.length > 24) packets.shift();
     };
 
     const onPulse = (e: Event) => {
       const box = (e as CustomEvent<DOMRect>).detail, h = canvas.getBoundingClientRect();
       if (!box || !W) return;
-      const cx = box.left - h.left + box.width * (0.15 + Math.random() * 0.7), cy = box.top - h.top + box.height * 0.5;
+      const cx = box.left - h.left + box.width * (0.15 + Math.random() * 0.7);
       for (const b of bars) { const d = Math.abs(b.x - cx); if (d < 170) b.k = Math.min(1, b.k + (1 - d / 170) * 0.45); }
-      let near: Node | undefined, nd = 1e9;
-      for (const n of nodes) { const d = Math.hypot(n.x - cx, n.y - cy); if (d < nd) { nd = d; near = n; } }
-      spawn(near);
     };
-    const onMove = (e: PointerEvent) => { const h = canvas.getBoundingClientRect(); ptr = { x: e.clientX - h.left, y: e.clientY - h.top }; };
-    const onLeave = () => (ptr = { x: -999, y: -999 });
 
     const draw = (t: number) => {
       if (!W) return;
@@ -131,46 +102,6 @@
       });
       ctx.fillStyle = rgba(col.faint, 0.35);
       ctx.fillRect(0, base, W, 1);
-
-      // network
-      for (const n of nodes) {
-        if (!reduce.matches) { n.x += n.vx; n.y += n.vy; }
-        if (n.x < -20) n.x = W + 20; if (n.x > W + 20) n.x = -20;
-        if (n.y < -20) n.y = H * 0.8; if (n.y > H * 0.82) n.y = -10;
-      }
-      ctx.lineWidth = 1;
-      for (let i = 0; i < nodes.length; i++) {
-        const a = nodes[i];
-        for (let j = i + 1; j < nodes.length; j++) {
-          const b = nodes[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-          if (d > 140) continue;
-          ctx.strokeStyle = rgba(col.accent, (1 - d / 140) * 0.28 * fade((a.x + b.x) / 2));
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-        }
-        const pd = Math.hypot(a.x - ptr.x, a.y - ptr.y);
-        if (pd < 170) {
-          ctx.strokeStyle = rgba(col.cool, (1 - pd / 170) * 0.5);
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ptr.x, ptr.y); ctx.stroke();
-        }
-      }
-      for (const n of nodes) {
-        const pd = Math.hypot(n.x - ptr.x, n.y - ptr.y), lit = pd < 170 ? 1 - pd / 170 : 0, f = fade(n.x);
-        if (n.hub) {
-          ctx.fillStyle = rgba(col.accent, 0.12 * f + lit * 0.2);
-          ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 4.5, 0, 6.283); ctx.fill();
-        }
-        ctx.fillStyle = rgba(lit > 0 ? col.cool : n.hub ? col.accent : col.faint, Math.min(1, (n.hub ? 0.9 : 0.55) * f + lit * 0.6));
-        ctx.beginPath(); ctx.arc(n.x, n.y, n.r + lit * 1.2, 0, 6.283); ctx.fill();
-      }
-
-      // packets
-      if (!reduce.matches && t - lastPacket > 320) { lastPacket = t; spawn(); }
-      packets = packets.filter((p) => (p.t += 0.018) < 1);
-      for (const p of packets) {
-        const x = lerp(p.a.x, p.b.x, p.t), y = lerp(p.a.y, p.b.y, p.t), al = Math.sin(p.t * Math.PI);
-        ctx.fillStyle = rgba(col.cool, 0.18 * al); ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.283); ctx.fill();
-        ctx.fillStyle = rgba(col.cool, 0.95 * al); ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 6.283); ctx.fill();
-      }
     };
 
     const loop = (t: number) => {
@@ -186,8 +117,6 @@
     themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     const ro = new ResizeObserver(size);
     ro.observe(canvas);
-    host.addEventListener('pointermove', onMove);
-    host.addEventListener('pointerleave', onLeave);
     document.addEventListener('hero:pulse', onPulse);
     if (reduce.matches) draw(0);
     else raf = requestAnimationFrame(loop);
@@ -195,8 +124,6 @@
     stop = () => {
       cancelAnimationFrame(raf);
       io.disconnect(); themeObs.disconnect(); ro.disconnect();
-      host.removeEventListener('pointermove', onMove);
-      host.removeEventListener('pointerleave', onLeave);
       document.removeEventListener('hero:pulse', onPulse);
       stop = null;
     };

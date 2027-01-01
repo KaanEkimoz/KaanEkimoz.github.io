@@ -6,6 +6,7 @@
   window.__projectModalInit = true;
 
   var originalUrl = '';
+  var originalState = null;
   var isOpen = false;
 
   // Fresh DOM lookups — always get current elements after ViewTransitions swaps
@@ -16,6 +17,7 @@
     var closeBtn = $('project-modal-close');
     if (!modal) return;
     originalUrl = location.href;
+    originalState = history.state;
     modal.classList.remove('hidden');
     void modal.offsetHeight;
     modal.classList.add('is-open');
@@ -33,7 +35,9 @@
     isOpen = false;
 
     if (updateUrl && originalUrl) {
-      history.pushState(null, '', originalUrl);
+      // Give the entry the page's own state back: ClientRouter ignores entries without one,
+      // so the Back button would change the address but not the page.
+      history.replaceState(originalState, '', originalUrl);
     }
 
     setTimeout(function() {
