@@ -99,7 +99,6 @@ const stackOld = [
         <div class="convo" aria-live="polite" aria-busy="false" data-convo>
           <div class="q" data-q>{first.q}</div>
           <div class="a">
-            <svg class="glyph" viewBox="0 0 26 26" aria-hidden="true"><rect x="0.5" y="0.5" width="25" height="25" rx="8" fill="rgb(var(--accent-1) / 0.14)"></rect><path d="M10 12.2l6-3M10 13.8l6 3" stroke="rgb(var(--text-300))" stroke-width="1.1" fill="none"></path><circle cx="8" cy="13" r="2.2" fill="rgb(var(--accent-2))"></circle><circle cx="18" cy="8.5" r="2.2" fill="rgb(var(--accent-1))"></circle><circle cx="18" cy="17.5" r="2.2" fill="rgb(var(--accent-1))"></circle></svg>
             <div class="text" data-a>{first.a}</div>
           </div>
           <div class="sources" data-sources>
@@ -447,15 +446,6 @@ const stackOld = [
     background: rgb(var(--accent-1) / 0.14);
     border: 1px solid rgb(var(--border));
   }
-  .a {
-    display: grid;
-    grid-template-columns: 26px minmax(0, 1fr);
-    gap: 12px;
-  }
-  .glyph {
-    width: 26px;
-    height: 26px;
-  }
   .text {
     font-size: 1.04rem;
     line-height: 1.62;
@@ -500,7 +490,6 @@ const stackOld = [
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    padding-left: 38px;
     min-height: 28px;
   }
   .sources :global(.src) {
@@ -605,9 +594,6 @@ const stackOld = [
       min-height: clamp(300px, 52vh, 380px);
       padding: 16px 14px 6px;
     }
-    .sources {
-      padding-left: 0;
-    }
   }
   @media (prefers-reduced-motion: reduce) {
     .text :global(.caret) {
@@ -645,22 +631,28 @@ const stackOld = [
     const statsHTML = (x: QAItem) => (x.stats ? `<span class="stats">${x.stats.map((s) => `<span>${esc(s)}</span>`).join('')}</span>` : '');
     const pulse = () => document.dispatchEvent(new CustomEvent('hero:pulse', { detail: root.getBoundingClientRect() }));
 
+    // Typed out word by word, but never slower than about half a second, however long the answer is.
     function stream(text: string, done: () => void) {
       const id = ++streamId;
       const words = text.split(' ');
+      const total = Math.min(480, 160 + words.length * 12);
       let n = 0;
+      let start = 0;
       srcEl.innerHTML = '';
       convo.setAttribute('aria-busy', 'true');
-      aEl.innerHTML = '<span class="caret"></span>';
-      const tick = () => {
+      const tick = (now: number) => {
         if (id !== streamId) return;
-        n = Math.min(words.length, n + 1 + (Math.random() < 0.35 ? 1 : 0));
-        aEl.innerHTML = esc(words.slice(0, n).join(' ')) + (n < words.length ? '<span class="caret"></span>' : '');
-        pulse();
-        if (n < words.length) setTimeout(tick, 34 + Math.random() * 46);
+        start ||= now;
+        const want = Math.min(words.length, Math.ceil(((now - start) / total) * words.length) + 1);
+        if (want > n) {
+          n = want;
+          aEl.innerHTML = esc(words.slice(0, n).join(' ')) + (n < words.length ? '<span class="caret"></span>' : '');
+          pulse();
+        }
+        if (n < words.length) requestAnimationFrame(tick);
         else { convo.setAttribute('aria-busy', 'false'); done(); }
       };
-      setTimeout(tick, 320);
+      requestAnimationFrame(tick);
     }
 
     function ask(i: number) {
@@ -670,7 +662,7 @@ const stackOld = [
       const finish = () => {
         aEl.innerHTML = mailLink(x.a) + statsHTML(x);
         srcEl.innerHTML = sourcesHTML(x);
-        srcEl.querySelectorAll('.src').forEach((s, k) => setTimeout(() => s.classList.add('in'), reduce.matches ? 0 : 90 * k));
+        srcEl.querySelectorAll('.src').forEach((s, k) => setTimeout(() => s.classList.add('in'), reduce.matches ? 0 : 50 * k));
       };
       if (reduce.matches) return finish();
       stream(x.a, finish);
