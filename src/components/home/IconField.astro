@@ -1,0 +1,92 @@
+---
+/**
+ * Floating 3D project icons around the contact section
+ * (src/lib/three/float-icons.ts). Decoration: every project is also linked in
+ * the projects strip, so the canvas is hidden from screen readers.
+ */
+import { getImage } from 'astro:assets';
+import { getProjects, slugOf } from '@lib/content';
+import { iconOf } from '@lib/project-icons';
+import { localizedPath, type Lang } from '@lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const icons = (
+  await Promise.all(
+    (await getProjects(lang)).map(async (p) => {
+      const src = iconOf(p);
+      return src && { name: p.data.title, href: localizedPath(`/projects/${slugOf(p.id)}`, lang), src: (await getImage({ src, width: 256, height: 256, format: 'webp' })).src };
+    }),
+  )
+).filter((x) => !!x);
+---
+
+<div class="field" data-icon-field aria-hidden="true">
+  <canvas></canvas>
+  <span class="tag" data-tag></span>
+  {icons.map((x) => <a href={x.href} data-project-modal data-name={x.name} data-src={x.src} tabindex="-1" hidden></a>)}
+</div>
+
+<style>
+  .field {
+    position: absolute;
+    inset: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+  .tag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid rgb(var(--border));
+    background: rgb(var(--bg-elev));
+    color: rgb(var(--text-100));
+    font-size: 0.88rem;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.15s;
+    pointer-events: none;
+  }
+</style>
+
+<script>
+  import { lazyScene } from '@lib/three/lazy';
+
+  // x and y in the free area above the text, depth, size. Wide: the last four sit beside and below the text.
+  const WIDE = [[0.5, 0.56, 0, 1.15], [0.3, 0.42, -3, 1], [0.69, 0.4, -2, 1.05], [0.13, 0.6, 0, 1.1], [0.87, 0.58, 0, 1.1], [0.4, 0.2, -9, 0.95], [0.6, 0.18, -11, 0.9], [0.2, 0.17, -12, 0.9], [0.79, 0.15, -9, 0.95], [0.045, 0.32, -6, 1], [0.95, 0.28, -5, 1], [0.93, 0.92, -2, 1]];
+  const TALL = [[0.5, 0.52, 0, 1.15], [0.2, 0.42, -1, 1.05], [0.8, 0.45, -1, 1.05], [0.33, 0.76, 0, 1.1], [0.68, 0.79, 0, 1.1], [0.3, 0.17, -7, 0.95], [0.7, 0.18, -7, 0.95], [0.1, 0.14, -10, 0.9], [0.9, 0.16, -10, 0.9], [0.1, 0.72, -4, 0.95], [0.9, 0.74, -4, 0.95], [0.5, 0.2, -12, 0.85]];
+
+  lazyScene('[data-icon-field]', async (root) => {
+    const [{ mount }, { floatIcons }] = await Promise.all([import('@lib/three/stage'), import('@lib/three/float-icons')]);
+    const links = [...root.querySelectorAll<HTMLAnchorElement>('a[data-src]')];
+    const tag = root.querySelector<HTMLElement>('[data-tag]')!;
+    return mount(root.querySelector('canvas')!, floatIcons({
+      icons: links.map((a) => ({ name: a.dataset.name!, src: a.dataset.src! })),
+      place(w) {
+        const narrow = w < 720, free = parseFloat(getComputedStyle(root.parentElement!).paddingTop);
+        const size = narrow ? 62 : Math.min(104, w * 0.078);
+        return (narrow ? TALL : WIDE).map(([x, y, z, s]) => ({ x: x * w, y: y * free, z, s: s * size }));
+      },
+      name(text, x, y) {
+        tag.style.opacity = text ? '1' : '0';
+        if (!text) return;
+        tag.textContent = text;
+        const half = tag.offsetWidth / 2 + 6;
+        tag.style.transform = `translate(${Math.min(root.clientWidth - half, Math.max(half, x))}px, ${Math.max(34, y)}px) translate(-50%, -100%)`;
+      },
+      open: (i) => links[i].click(),
+    }));
+  });
+</script>

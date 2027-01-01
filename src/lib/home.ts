@@ -30,6 +30,7 @@ export const copy = {
     nowLink: { en: 'View Project', tr: 'Projeyi Gör' },
     stackNew: { en: 'New Tech Stack', tr: 'New Tech Stack' },
     stackOld: { en: 'Old Tech Stack', tr: 'Old Tech Stack' },
+    faster: { en: 'Faster!', tr: 'Daha hızlı!' },
     photoNote: { en: 'building things that help people\u00a0:)', tr: 'insanlara yararlı projeler peşinde\u00a0:)' },
   },
   ask: {

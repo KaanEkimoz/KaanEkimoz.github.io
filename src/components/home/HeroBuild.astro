@@ -1,0 +1,126 @@
+---
+/**
+ * Hero background, 3D part: small robots that build my games and apps
+ * (src/lib/three/build-site.ts). On wide screens it sits between the intro
+ * and the side column; on one-column screens it is a block under the stats.
+ * three.js loads after the page, when the block is on screen.
+ */
+import { copy, pick } from '@lib/home';
+import type { Lang } from '@lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+---
+
+<div class="build" data-hero-build data-faster={pick(copy.hero.faster, lang)} aria-hidden="true">
+  <canvas></canvas>
+  <span class="tag" data-tag></span>
+</div>
+
+<style>
+  .build {
+    position: absolute;
+    inset: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.6s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .build:global(.on) canvas {
+    opacity: 1;
+  }
+  .tag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid rgb(var(--border));
+    background: rgb(var(--bg-elev));
+    color: rgb(var(--text-100));
+    font-size: 0.88rem;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.25s;
+    pointer-events: none;
+  }
+  .build :global(.hurry) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: #2459e8;
+    color: #fff;
+    font: 600 1.02rem Sora, ui-sans-serif, sans-serif;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  @media (max-width: 960px) {
+    .build {
+      position: relative;
+      inset: auto;
+      height: 350px;
+      margin-inline: -20px;
+    }
+    /* The glow under the platform fades out instead of ending at the canvas edge. */
+    canvas {
+      mask-image: linear-gradient(to top, transparent, #000 44px);
+    }
+  }
+</style>
+
+<script>
+  import { lazyScene } from '@lib/three/lazy';
+
+  lazyScene('[data-hero-build]', async (root) => {
+    const [{ mount }, { buildSite }] = await Promise.all([import('@lib/three/stage'), import('@lib/three/build-site')]);
+    const canvas = root.querySelector('canvas')!;
+    const tag = root.querySelector<HTMLElement>('[data-tag]')!;
+    const hero = root.closest<HTMLElement>('.hero') ?? root;
+    const side = hero.querySelector<HTMLElement>('.side');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    return mount(canvas, buildSite({
+      place(w, h) {
+        if (getComputedStyle(root).position === 'relative' || !side) {
+          const p = Math.min(360, w * 0.86);
+          return { x: w / 2, y: h - 46 - p * 0.328, w: p };
+        }
+        // Under the intro, left of the side column.
+        const p = Math.min(450, w * 0.39, h * 0.53), edge = side.getBoundingClientRect().left - root.getBoundingClientRect().left;
+        return { x: edge - p * 0.52, y: h - 26 - p * 0.328, w: p };
+      },
+      name(text, x, y) {
+        tag.style.opacity = text ? '1' : '0';
+        if (!text) return;
+        tag.textContent = text;
+        tag.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+      },
+      hurry(x, y) {
+        const el = document.createElement('span');
+        el.className = 'hurry';
+        el.textContent = root.dataset.faster ?? '';
+        root.append(el);
+        const at = Math.min(root.clientWidth - el.offsetWidth / 2 - 4, Math.max(el.offsetWidth / 2 + 4, x));
+        const go = (dy: number, s: number) => `translate(${at}px, ${y + dy}px) translate(-50%, -100%) scale(${s})`;
+        el.animate(
+          calm
+            ? [{ opacity: 1, transform: go(-12, 1) }, { opacity: 1, offset: 0.7, transform: go(-12, 1) }, { opacity: 0, transform: go(-12, 1) }]
+            : [{ opacity: 0, transform: go(-10, 0.9), easing: 'ease-out' }, { opacity: 1, offset: 0.15, transform: go(-22, 1) }, { opacity: 1, offset: 0.65, transform: go(-44, 1) }, { opacity: 0, transform: go(-58, 1) }],
+          { duration: 1300 },
+        ).finished.catch(() => {}).then(() => el.remove());
+      },
+    }), hero);
+  });
+</script>
