@@ -30,6 +30,8 @@ const { lang } = Astro.props;
     display: block;
     width: 100%;
     height: 100%;
+    /* The floor fades out instead of ending at the canvas edge. */
+    mask-image: linear-gradient(to top, transparent, #000 60px);
     opacity: 0;
     transition: opacity 0.6s;
     -webkit-tap-highlight-color: transparent;
@@ -73,10 +75,6 @@ const { lang } = Astro.props;
       height: 350px;
       margin-inline: -20px;
     }
-    /* The glow under the platform fades out instead of ending at the canvas edge. */
-    canvas {
-      mask-image: linear-gradient(to top, transparent, #000 44px);
-    }
   }
 </style>
 
@@ -94,12 +92,12 @@ const { lang } = Astro.props;
     return mount(canvas, buildSite({
       place(w, h) {
         if (getComputedStyle(root).position === 'relative' || !side) {
-          const p = Math.min(360, w * 0.86);
-          return { x: w / 2, y: h - 46 - p * 0.328, w: p };
+          const p = Math.min(400, w * 0.95);
+          return { x: w / 2, y: h - 62 - p * 0.27, w: p };
         }
         // Under the intro, left of the side column.
-        const p = Math.min(450, w * 0.39, h * 0.53), edge = side.getBoundingClientRect().left - root.getBoundingClientRect().left;
-        return { x: edge - p * 0.52, y: h - 26 - p * 0.328, w: p };
+        const p = Math.min(500, w * 0.4, h * 0.56), edge = side.getBoundingClientRect().left - root.getBoundingClientRect().left;
+        return { x: edge - p * 0.54, y: h - 34 - p * 0.27, w: p };
       },
       name(text, x, y) {
         tag.style.opacity = text ? '1' : '0';
