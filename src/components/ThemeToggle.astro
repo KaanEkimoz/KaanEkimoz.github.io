@@ -3,7 +3,9 @@
  * ThemeToggle
  *
  * Single header button that flips the site between dark (brand default)
- * and light themes. Stores the choice in localStorage under 'fx-theme'.
+ * and light themes. Stores the choice in localStorage under 'fx-theme',
+ * unless it is what the system uses anyway: then the site goes back to
+ * following the system.
  * The initial value is set by an inline pre-paint script in BaseLayout
  * to avoid a wrong-theme flash on load — this component only handles
  * the click flip after hydration.
@@ -109,7 +111,7 @@ const title = lang === 'tr' ? 'Tema' : 'Theme';
   const STORAGE_KEY = 'fx-theme';
   const THEME_COLOR: Record<Theme, string> = {
     dark: '#050912',
-    light: '#f3f6ff',
+    light: '#f7f9fc',
   };
 
   let memoryState: Theme | null = null;
@@ -141,7 +143,9 @@ const title = lang === 'tr' ? 'Tema' : 'Theme';
   function setTheme(theme: Theme) {
     memoryState = theme;
     try {
-      localStorage.setItem(STORAGE_KEY, theme);
+      const system: Theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      if (theme === system) localStorage.removeItem(STORAGE_KEY);
+      else localStorage.setItem(STORAGE_KEY, theme);
     } catch {
       /* storage blocked — memoryState still keeps us consistent for the session */
     }
@@ -172,4 +176,5 @@ const title = lang === 'tr' ? 'Tema' : 'Theme';
 
   init();
   document.addEventListener('astro:page-load', init);
+  document.addEventListener('theme:sync', () => document.querySelectorAll<HTMLButtonElement>('.theme-btn').forEach(syncButton));
 </script>
