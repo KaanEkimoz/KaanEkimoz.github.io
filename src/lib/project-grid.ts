@@ -39,7 +39,8 @@ export function cardSizes(items: GridItem[], cols: number): CardSize[] {
     const sizes = base.map<CardSize>((s, n) => (pick.includes(n) ? 'lg' : s));
     const cells = place(sizes.map((s) => (s === 'full' ? cols : s === 'lg' ? 2 : 1)), cols);
     if (!cells) continue;
-    // The large card shows the square cover, so prefer projects that have one.
+    // The large card crops the cover to a banner. Covers that come with a square
+    // version are drawn for cropping; the older ones aren't.
     const noSquare = pick.filter((n) => !items[n].square).length;
     const notProduct = pick.filter((n) => !items[n].product).length;
     // Cards the dense flow would show out of order.
